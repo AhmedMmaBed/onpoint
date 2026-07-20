@@ -1,0 +1,404 @@
+{% extends "base.html" %}
+
+{% block title %}{{ _('page.title.enhanced_salary_settings') }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="card-title">
+                        <i class="fas fa-cogs me-2"></i>
+                        {{ _('header.enhanced_salary_settings') }}
+                    </h4>
+                    <p class="text-muted">{{ _('desc.enhanced_salary_settings') }}</p>
+                </div>
+                <div class="card-body">
+                    <form method="POST" action="{{ url_for('salary.salary_settings_v2_route') }}">
+                        <!-- إعدادات العملة -->
+                        <div class="row mb-4">
+                            <div class="col-12">
+                                <h5 class="border-bottom pb-2">
+                                    <i class="fas fa-money-bill-wave me-2"></i>
+                                    {{ _('header.currency_settings') }}
+                                </h5>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="currency_symbol" class="form-label">{{ _('label.currency_symbol') }}</label>
+                                <input type="text" class="form-control" id="currency_symbol" name="currency_symbol"
+                                    value="{{ settings.get('currency_symbol', 'د.ك') }}" maxlength="10">
+                                <div class="form-text">{{ _('help.currency_symbol') }}</div>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="currency_position" class="form-label">{{ _('label.currency_position')
+                                    }}</label>
+                                <select class="form-select" id="currency_position" name="currency_position">
+                                    <option value="right" {% if settings.get('currency_position')=='right' %}selected{%
+                                        endif %}>{{ _('option.right_of_amount') }}</option>
+                                    <option value="left" {% if settings.get('currency_position')=='left' %}selected{%
+                                        endif %}>{{ _('option.left_of_amount') }}</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- إعدادات الحسابات -->
+                        <div class="row mb-4">
+                            <div class="col-12">
+                                <h5 class="border-bottom pb-2">
+                                    <i class="fas fa-calculator me-2"></i>
+                                    {{ _('header.calculation_settings') }}
+                                </h5>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="rounding_internal_decimals" class="form-label">{{
+                                    _('label.rounding_internal_decimals') }}</label>
+                                <input type="number" class="form-control" id="rounding_internal_decimals"
+                                    name="rounding_internal_decimals"
+                                    value="{{ settings.get('rounding_internal_decimals', '3') }}" min="0" max="5">
+                            </div>
+                            <div class="col-md-6">
+                                <label for="rounding_display_decimals" class="form-label">{{
+                                    _('label.rounding_display_decimals') }}</label>
+                                <input type="number" class="form-control" id="rounding_display_decimals"
+                                    name="rounding_display_decimals"
+                                    value="{{ settings.get('rounding_display_decimals', '2') }}" min="0" max="3">
+                            </div>
+                        </div>
+
+                        <!-- إعدادات الحضور -->
+                        <div class="row mb-4">
+                            <div class="col-12">
+                                <h5 class="border-bottom pb-2">
+                                    <i class="fas fa-clock me-2"></i>
+                                    {{ _('header.attendance_settings') }}
+                                </h5>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="attendance_grace_minutes" class="form-label">{{
+                                    _('label.attendance_grace_minutes') }}</label>
+                                <input type="number" class="form-control" id="attendance_grace_minutes"
+                                    name="attendance_grace_minutes"
+                                    value="{{ settings.get('attendance_grace_minutes', settings.get('grace_late_minutes', '10')) }}"
+                                    min="0" max="120">
+                            </div>
+                            <div class="col-md-6">
+                                <label for="late_arrival_policy" class="form-label">{{ _('label.late_arrival_policy')
+                                    }}</label>
+                                <select class="form-select" id="late_arrival_policy" name="late_arrival_policy">
+                                    <option value="warning" {% if settings.get('late_arrival_policy')=='warning'
+                                        %}selected{% endif %}>
+                                        {{ _('option.warning_only') }}
+                                    </option>
+                                    <option value="actual_time" {% if settings.get('late_arrival_policy', 'actual_time'
+                                        )=='actual_time' %}selected{% endif %}>
+                                        {{ _('option.deduct_actual_time') }}
+                                    </option>
+                                    <option value="quarter_day" {% if settings.get('late_arrival_policy')=='quarter_day'
+                                        %}selected{% endif %}>
+                                        {{ _('option.deduct_quarter_day') }}
+                                    </option>
+                                    <option value="half_day" {% if settings.get('late_arrival_policy')=='half_day'
+                                        %}selected{% endif %}>
+                                        {{ _('option.deduct_half_day') }}
+                                    </option>
+                                    <option value="full_day" {% if settings.get('late_arrival_policy')=='full_day'
+                                        %}selected{% endif %}>
+                                        {{ _('option.deduct_full_day') }}
+                                    </option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="grace_early_minutes" class="form-label">{{ _('label.grace_early_minutes')
+                                    }}</label>
+                                <input type="number" class="form-control" id="grace_early_minutes"
+                                    name="grace_early_minutes" value="{{ settings.get('grace_early_minutes', '5') }}"
+                                    min="0" max="60">
+                                <div class="form-text">{{ _('help.grace_early_minutes') }}</div>
+                            </div>
+                        </div>
+
+                        <!-- سياسة البصمة الناقصة (Missing Punch Policy) -->
+                        <div class="row mb-4 bg-light p-3 rounded border">
+                            <div class="col-12">
+                                <h5 class="border-bottom pb-2 text-primary">
+                                    <i class="fas fa-exclamation-triangle me-2"></i>
+                                    {{ _('header.missing_punch_policy') }}
+                                </h5>
+                            </div>
+                            <div class="col-md-12 mb-3">
+                                <label for="missing_punch_policy" class="form-label fw-bold">{{
+                                    _('label.missing_punch_policy') }}</label>
+                                <select class="form-select" id="missing_punch_policy" name="missing_punch_policy">
+                                    <option value="invalid" {% if settings.get('missing_punch_policy')=='invalid'
+                                        %}selected{% endif %}>
+                                        {{ _('option.mark_as_invalid') }}
+                                    </option>
+                                    <option value="zero_hours" {% if settings.get('missing_punch_policy')=='zero_hours'
+                                        %}selected{% endif %}>
+                                        {{ _('option.zero_work_hours') }}
+                                    </option>
+                                    <option value="penalty_tiered" {% if
+                                        settings.get('missing_punch_policy')=='penalty_tiered' %}selected{% endif %}>
+                                        {{ _('option.tiered_penalty_system') }}
+                                    </option>
+                                </select>
+                            </div>
+
+                            <!-- إعدادات العقوبات المتدرجة -->
+                            <div class="col-12" id="tiered_penalty_settings" style="display: none;">
+                                <div class="row">
+                                    <div class="col-md-4">
+                                        <label for="missing_punch_penalty_1" class="form-label">{{
+                                            _('label.penalty_first_offense') }}</label>
+                                        <input type="number" class="form-control" id="missing_punch_penalty_1"
+                                            name="missing_punch_penalty_1" step="0.25"
+                                            value="{{ settings.get('missing_punch_penalty_1', '0') }}" min="0" max="5">
+                                        <div class="form-text">{{ _('help.penalty_first_offense') }}</div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label for="missing_punch_penalty_2" class="form-label">{{
+                                            _('label.penalty_second_offense') }}</label>
+                                        <input type="number" class="form-control" id="missing_punch_penalty_2"
+                                            name="missing_punch_penalty_2" step="0.25"
+                                            value="{{ settings.get('missing_punch_penalty_2', '0.25') }}" min="0"
+                                            max="5">
+                                        <div class="form-text">{{ _('help.penalty_second_offense') }}</div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label for="missing_punch_penalty_3" class="form-label">{{
+                                            _('label.penalty_third_offense') }}</label>
+                                        <input type="number" class="form-control" id="missing_punch_penalty_3"
+                                            name="missing_punch_penalty_3" step="0.25"
+                                            value="{{ settings.get('missing_punch_penalty_3', '1') }}" min="0" max="5">
+                                        <div class="form-text">{{ _('help.penalty_third_offense') }}</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <script>
+                            // Toggle Penalty Settings
+                            function togglePenaltySettings() {
+                                const policy = document.getElementById('missing_punch_policy').value;
+                                const penaltyDiv = document.getElementById('tiered_penalty_settings');
+                                if (policy === 'penalty_tiered') {
+                                    penaltyDiv.style.display = 'block';
+                                } else {
+                                    penaltyDiv.style.display = 'none';
+                                }
+                            }
+                            // Initial Run
+                            document.addEventListener('DOMContentLoaded', togglePenaltySettings);
+                            // On Change
+                            document.getElementById('missing_punch_policy').addEventListener('change', togglePenaltySettings);
+                        </script>
+
+                        <!-- إعدادات الانصراف المبكر -->
+                        <div class="row mb-4 bg-light p-3 rounded border">
+                            <div class="col-12">
+                                <h5 class="border-bottom pb-2 text-danger">
+                                    <i class="fas fa-sign-out-alt me-2"></i>
+                                    {{ _('header.early_departure_policy') }}
+                                </h5>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="early_departure_grace_minutes" class="form-label">{{
+                                    _('label.early_departure_grace_minutes') }}</label>
+                                <input type="number" class="form-control" id="early_departure_grace_minutes"
+                                    name="early_departure_grace_minutes"
+                                    value="{{ settings.get('early_departure_grace_minutes', '0') }}" min="0" max="60">
+                                <div class="form-text">{{ _('help.early_departure_grace_minutes') }}</div>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="early_departure_policy" class="form-label">{{
+                                    _('label.early_departure_policy') }}</label>
+                                <select class="form-select" id="early_departure_policy" name="early_departure_policy">
+                                    <option value="warning" {% if settings.get('early_departure_policy')=='warning'
+                                        %}selected{% endif %}>
+                                        {{ _('option.warning_only') }}
+                                    </option>
+                                    <option value="actual_time" {% if
+                                        settings.get('early_departure_policy', 'actual_time' )=='actual_time'
+                                        %}selected{% endif %}>
+                                        {{ _('option.deduct_actual_time') }}
+                                    </option>
+                                    <option value="quarter_day" {% if
+                                        settings.get('early_departure_policy')=='quarter_day' %}selected{% endif %}>
+                                        {{ _('option.deduct_quarter_day') }}
+                                    </option>
+                                    <option value="half_day" {% if settings.get('early_departure_policy')=='half_day'
+                                        %}selected{% endif %}>
+                                        {{ _('option.deduct_half_day') }}
+                                    </option>
+                                    <option value="full_day" {% if settings.get('early_departure_policy')=='full_day'
+                                        %}selected{% endif %}>
+                                        {{ _('option.deduct_full_day') }}
+                                    </option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- إعدادات الساعات الإضافية -->
+                        <div class="row mb-4">
+                            <div class="col-12">
+                                <h5 class="border-bottom pb-2">
+                                    <i class="fas fa-hourglass-half me-2"></i>
+                                    {{ _('header.overtime_settings') }}
+                                </h5>
+                            </div>
+                            <div class="col-md-4">
+                                <label for="overtime_round_to_minutes" class="form-label">{{
+                                    _('label.overtime_round_to_minutes') }}</label>
+                                <select class="form-select" id="overtime_round_to_minutes"
+                                    name="overtime_round_to_minutes">
+                                    <option value="5" {% if settings.get('overtime_round_to_minutes')=='5' %}selected{%
+                                        endif %}>{{ _('option.5_minutes') }}</option>
+                                    <option value="10" {% if settings.get('overtime_round_to_minutes')=='10'
+                                        %}selected{% endif %}>{{ _('option.10_minutes') }}</option>
+                                    <option value="15" {% if settings.get('overtime_round_to_minutes')=='15'
+                                        %}selected{% endif %}>{{ _('option.15_minutes') }}</option>
+                                    <option value="30" {% if settings.get('overtime_round_to_minutes')=='30'
+                                        %}selected{% endif %}>{{ _('option.30_minutes') }}</option>
+                                    <option value="60" {% if settings.get('overtime_round_to_minutes')=='60'
+                                        %}selected{% endif %}>{{ _('option.60_minutes') }}</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label for="overtime_cap_daily_hours" class="form-label">{{
+                                    _('label.overtime_cap_daily_hours') }}</label>
+                                <input type="number" class="form-control" id="overtime_cap_daily_hours"
+                                    name="overtime_cap_daily_hours"
+                                    value="{{ settings.get('overtime_cap_daily_hours', '4') }}" min="0" max="12"
+                                    step="0.5">
+                            </div>
+                            <div class="col-md-4">
+                                <label for="overtime_cap_monthly_hours" class="form-label">{{
+                                    _('label.overtime_cap_monthly_hours') }}</label>
+                                <input type="number" class="form-control" id="overtime_cap_monthly_hours"
+                                    name="overtime_cap_monthly_hours"
+                                    value="{{ settings.get('overtime_cap_monthly_hours', '60') }}" min="0" max="200">
+                            </div>
+                        </div>
+
+                        <!-- مضاعفات الساعات الإضافية -->
+                        <div class="row mb-4">
+                            <div class="col-12">
+                                <h6 class="text-muted">{{ _('header.overtime_multipliers') }}</h6>
+                            </div>
+                            <div class="col-md-4">
+                                <label for="weekday_ot_multiplier" class="form-label">{{
+                                    _('label.weekday_ot_multiplier') }}</label>
+                                <input type="number" class="form-control" id="weekday_ot_multiplier"
+                                    name="weekday_ot_multiplier"
+                                    value="{{ settings.get('weekday_ot_multiplier', '1.25') }}" min="1" max="3"
+                                    step="0.05">
+                                <div class="form-text">{{ _('help.weekday_ot_multiplier') }}</div>
+                            </div>
+                            <div class="col-md-4">
+                                <label for="weekend_ot_multiplier" class="form-label">{{
+                                    _('label.weekend_ot_multiplier') }}</label>
+                                <input type="number" class="form-control" id="weekend_ot_multiplier"
+                                    name="weekend_ot_multiplier"
+                                    value="{{ settings.get('weekend_ot_multiplier', '1.5') }}" min="1" max="3"
+                                    step="0.05">
+                                <div class="form-text">{{ _('help.weekend_ot_multiplier') }}</div>
+                            </div>
+                            <div class="col-md-4">
+                                <label for="holiday_ot_multiplier" class="form-label">{{
+                                    _('label.holiday_ot_multiplier') }}</label>
+                                <input type="number" class="form-control" id="holiday_ot_multiplier"
+                                    name="holiday_ot_multiplier"
+                                    value="{{ settings.get('holiday_ot_multiplier', '2.0') }}" min="1" max="4"
+                                    step="0.05">
+                                <div class="form-text">{{ _('help.holiday_ot_multiplier') }}</div>
+                            </div>
+                        </div>
+
+                        <!-- بدلات الحضور -->
+                        <div class="row mb-4">
+                            <div class="col-12">
+                                <h5 class="border-bottom pb-2">
+                                    <i class="fas fa-gift me-2"></i>
+                                    {{ _('header.attendance_allowances') }}
+                                </h5>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="early_arrival_bonus" class="form-label">{{ _('label.early_arrival_bonus') }}
+                                    ({{
+                                    settings.get('currency_symbol', 'د.ك') }})</label>
+                                <input type="number" class="form-control" id="early_arrival_bonus"
+                                    name="early_arrival_bonus" value="{{ settings.get('early_arrival_bonus', '2.5') }}"
+                                    min="0" max="100" step="0.1">
+                                <div class="form-text">{{ _('help.early_arrival_bonus_text') }}</div>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="late_departure_bonus" class="form-label">{{ _('label.late_departure_bonus')
+                                    }} ({{
+                                    settings.get('currency_symbol', 'د.ك') }})</label>
+                                <input type="number" class="form-control" id="late_departure_bonus"
+                                    name="late_departure_bonus"
+                                    value="{{ settings.get('late_departure_bonus', '30.0') }}" min="0" max="500"
+                                    step="0.1">
+                                <div class="form-text">{{ _('help.late_departure_bonus_text') }}</div>
+                            </div>
+                        </div>
+
+                        <!-- إعدادات الإجازات -->
+                        <div class="row mb-4">
+                            <div class="col-12">
+                                <h5 class="border-bottom pb-2">
+                                    <i class="fas fa-calendar-alt me-2"></i>
+                                    {{ _('header.leave_settings_basic') }}
+                                </h5>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="leave_earned_per_month" class="form-label">{{
+                                    _('label.leave_earned_per_month') }}</label>
+                                <input type="number" class="form-control" id="leave_earned_per_month"
+                                    name="leave_earned_per_month"
+                                    value="{{ settings.get('leave_earned_per_month', '2.5') }}" min="0" max="5"
+                                    step="0.5">
+                            </div>
+                            <div class="col-md-6">
+                                <label for="max_negative_leave_balance" class="form-label">{{
+                                    _('label.max_negative_leave_balance') }}</label>
+                                <input type="number" class="form-control" id="max_negative_leave_balance"
+                                    name="max_negative_leave_balance"
+                                    value="{{ settings.get('max_negative_leave_balance', '-10') }}" min="-30" max="0">
+                                <div class="form-text">{{ _('help.max_negative_leave_balance') }}</div>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-12">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fas fa-save me-2"></i>
+                                    {{ _('btn.save_settings') }}
+                                </button>
+                                <a href="{{ url_for('main.index') }}" class="btn btn-secondary">
+                                    <i class="fas fa-home me-2"></i>
+                                    {{ _('btn.back_to_home') }}
+                                </a>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        // تحديث وصف العملة عند تغيير الرمز
+        document.getElementById('currency_symbol').addEventListener('input', function () {
+            const symbol = this.value;
+            const bonusLabels = document.querySelectorAll('label[for*="bonus"]');
+            bonusLabels.forEach(label => {
+                label.textContent = label.textContent.replace(/\([^)]+\)/, `(${symbol})`);
+            });
+        });
+    });
+</script>
+{% endblock %}

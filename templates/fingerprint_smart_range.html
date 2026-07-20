@@ -1,0 +1,279 @@
+{% extends "base.html" %}
+
+{% block title %}تقارير الحضور والانصراف الشهري (نطاق تاريخ){% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                    <div>
+                        <h4 class="mb-0"><i class="fas fa-calendar-alt me-2"></i>تقارير الحضور والانصراف (نطاق تاريخ)</h4>
+                        <small>من {{ start_date }} إلى {{ end_date }} | مبني على الوقت فقط</small>
+                    </div>
+                    <a href="{{ url_for('report.smart_reports_page') }}" class="btn btn-light btn-sm">
+                        <i class="fas fa-arrow-left me-1"></i>عودة
+                    </a>
+                </div>
+
+                <div class="card-body">
+                    <!-- فلاتر التاريخ -->
+                    <form method="GET" class="row g-2 align-items-end mb-3">
+                        <div class="col-md-3">
+                            <label class="form-label">من تاريخ</label>
+                            <input type="date" name="start" class="form-control" value="{{ start_date }}" required>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">إلى تاريخ</label>
+                            <input type="date" name="end" class="form-control" value="{{ end_date }}" required>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">بحث بالاسم أو الرقم</label>
+                            <input type="text" name="q" class="form-control" value="{{ q or '' }}" placeholder="مثال: أحمد أو 3025">
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">القسم</label>
+                            <select name="dept" id="deptSelect" class="form-select">
+                                <option value="">كل الأقسام</option>
+                                {% if dept %}
+                                <option value="{{ dept }}" selected>{{ dept }}</option>
+                                {% endif %}
+                            </select>
+                        </div>
+                        <div class="col-md-3 text-end">
+                            <button type="submit" class="btn btn-primary"><i class="fas fa-search me-1"></i>عرض</button>
+                            <button type="button" class="btn btn-outline-secondary" onclick="exportRangeToExcel()">
+                                <i class="fas fa-file-excel me-1"></i>Excel
+                            </button>
+                            <button type="button" class="btn btn-outline-secondary" onclick="window.print()">
+                                <i class="fas fa-print me-1"></i>طباعة
+                            </button>
+                            <button type="button" id="toggleDetailsBtn" class="btn btn-outline-info" onclick="toggleDetails()">
+                                <i class="fas fa-list me-1"></i>إظهار التفاصيل
+                            </button>
+                        </div>
+                    </form>
+
+                    <!-- ملخص عام -->
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-3">
+                            <div class="card bg-success text-white"><div class="card-body text-center">
+                                <h3 class="mb-1">{{ summary.employees_count }}</h3><small>عدد الموظفين</small>
+                            </div></div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card bg-info text-white"><div class="card-body text-center">
+                                <h3 class="mb-1">{{ summary.days_count }}</h3><small>عدد الأيام</small>
+                            </div></div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card bg-primary text-white"><div class="card-body text-center">
+                                <h3 class="mb-1">{{ summary.total_work_hours }}</h3><small>إجمالي ساعات العمل</small>
+                            </div></div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card bg-warning text-dark"><div class="card-body text-center">
+                                <h3 class="mb-1">{{ summary.total_late_minutes }}</h3><small>إجمالي دقائق التأخير</small>
+                            </div></div>
+                        </div>
+                    </div>
+
+                    <!-- ملخص لكل موظف -->
+                    <div class="table-responsive mb-4">
+                        <table class="table table-striped table-hover" id="summaryTable">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th>#</th>
+                                    <th>الموظف</th>
+                                    <th>رقم الموظف</th>
+                                    <th>القسم</th>
+                                    <th>حاضر</th>
+                                    <th>غائب</th>
+                                    <th>جزئي</th>
+                                    <th>ساعات العمل</th>
+                                    <th>دقائق التأخير</th>
+                                    <th>انصراف متأخر (دقائق)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for s in employees_summary %}
+                                <tr>
+                                    <td>{{ loop.index }}</td>
+                                    <td class="fw-bold">{{ s.name }}</td>
+                                    <td><code>{{ s.employee_number }}</code></td>
+                                    <td>{{ s.department or 'غير محدد' }}</td>
+                                    <td>{{ s.present_days }}</td>
+                                    <td>{{ s.absent_days }}</td>
+                                    <td>{{ s.partial_days }}</td>
+                                    <td>{{ '%.1f'|format(s.total_work_hours) }}</td>
+                                    <td>{{ s.total_late_minutes }}</td>
+                                    <td>{{ s.total_late_departure_minutes }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- عرض أسبوعي مضغوط لكل موظف -->
+                    <div class="table-responsive mb-4">
+                        <table class="table table-bordered" id="weeklyTable">
+                            <thead class="table-secondary">
+                                <tr>
+                                    <th>الموظف</th>
+                                    <th>الأسبوع 1 ({{ week_labels[0] }})</th>
+                                    <th>الأسبوع 2 ({{ week_labels[1] }})</th>
+                                    <th>الأسبوع 3 ({{ week_labels[2] }})</th>
+                                    <th>الأسبوع 4 ({{ week_labels[3] }})</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for w in weekly_summaries %}
+                                <tr>
+                                    <td class="fw-bold">{{ w.name }}</td>
+                                    <td>
+                                        <div>{{ w.weeks[0] }}</div>
+                                        {% for d in w.details[0] %}
+                                            <div class="text-muted small">{{ d }}</div>
+                                        {% endfor %}
+                                    </td>
+                                    <td>
+                                        <div>{{ w.weeks[1] }}</div>
+                                        {% for d in w.details[1] %}
+                                            <div class="text-muted small">{{ d }}</div>
+                                        {% endfor %}
+                                    </td>
+                                    <td>
+                                        <div>{{ w.weeks[2] }}</div>
+                                        {% for d in w.details[2] %}
+                                            <div class="text-muted small">{{ d }}</div>
+                                        {% endfor %}
+                                    </td>
+                                    <td>
+                                        <div>{{ w.weeks[3] }}</div>
+                                        {% for d in w.details[3] %}
+                                            <div class="text-muted small">{{ d }}</div>
+                                        {% endfor %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- تفاصيل يومية لكل موظف (مخفية افتراضياً) -->
+                    <div class="table-responsive" id="detailsSection" style="display:none;">
+                        <table class="table table-bordered" id="detailsTable">
+                            <thead class="table-secondary">
+                                <tr>
+                                    <th>التاريخ</th>
+                                    <th>الموظف</th>
+                                    <th>رقم</th>
+                                    <th>القسم</th>
+                                    <th>الدخول</th>
+                                    <th>الخروج</th>
+                                    <th>ساعات</th>
+                                    <th>بداية الشفت</th>
+                                    <th>نهاية الشفت</th>
+                                    <th>تأخير/وصول مبكر (د)</th>
+                                    <th>انصراف مبكر/متأخر (د)</th>
+                                    <th>الحالة</th>
+                                    <th>عدد البصمات</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for r in rows %}
+                                <tr>
+                                    <td>{{ r.date }}</td>
+                                    <td>{{ r.name }}</td>
+                                    <td><code>{{ r.employee_number }}</code></td>
+                                    <td>{{ r.department or 'غير محدد' }}</td>
+                                    <td>{{ r.checkin_time if r.checkin_time != '00:00' else '-' }}</td>
+                                    <td>{{ r.checkout_time if r.checkout_time != '00:00' else '-' }}</td>
+                                    <td>{{ '%.1f'|format(r.work_hours) }}</td>
+                                    <td>{{ r.scheduled_start }}</td>
+                                    <td>{{ r.scheduled_end }}</td>
+                                    <td>
+                                        {% set parts = [] %}
+                                        {% if r.early_arrival_minutes and r.early_arrival_minutes > 0 %}
+                                            {% set _ = parts.append(r.early_arrival_minutes ~ 'د مبكر') %}
+                                        {% endif %}
+                                        {% if r.late_minutes and r.late_minutes > 0 %}
+                                            {% set _ = parts.append(r.late_minutes ~ 'د تأخير') %}
+                                        {% endif %}
+                                        {{ parts|join(' / ') if parts|length > 0 else '0' }}
+                                    </td>
+                                    <td>
+                                        {% set parts = [] %}
+                                        {% if r.early_leave_minutes and r.early_leave_minutes > 0 %}
+                                            {% set _ = parts.append(r.early_leave_minutes ~ 'د مبكر') %}
+                                        {% endif %}
+                                        {% if r.late_departure_minutes and r.late_departure_minutes > 0 %}
+                                            {% set _ = parts.append(r.late_departure_minutes ~ 'د متأخر') %}
+                                        {% endif %}
+                                        {{ parts|join(' / ') if parts|length > 0 else '0' }}
+                                    </td>
+                                    <td>{{ r.status }}</td>
+                                    <td>
+                                        <span class="badge bg-secondary">{{ r.total_records }}</span>
+                                        {% if r.all_times|length > 1 %}
+                                            <br><small class="text-muted">{{ r.all_times|join(', ') }}</small>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function exportRangeToExcel() {
+    const wb = XLSX.utils.book_new();
+    const s1 = XLSX.utils.table_to_sheet(document.getElementById('summaryTable'));
+    XLSX.utils.book_append_sheet(wb, s1, 'ملخص');
+    XLSX.writeFile(wb, `تقرير_نطاق_{{ start_date }}_{{ end_date }}.xlsx`);
+}
+function toggleDetails() {
+    const section = document.getElementById('detailsSection');
+    const btn = document.getElementById('toggleDetailsBtn');
+    const visible = section.style.display !== 'none';
+    section.style.display = visible ? 'none' : '';
+    btn.innerHTML = visible ? '<i class="fas fa-list me-1"></i>إظهار التفاصيل' : '<i class="fas fa-eye-slash me-1"></i>إخفاء التفاصيل';
+}
+if (!window.XLSX) {
+    const script = document.createElement('script');
+    script.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+    document.head.appendChild(script);
+}
+
+// تحميل الأقسام ديناميكياً
+document.addEventListener('DOMContentLoaded', function() {
+    fetch('/api/departments')
+        .then(r => r.json())
+        .then(data => {
+            if (data.success && Array.isArray(data.departments)) {
+                const sel = document.getElementById('deptSelect');
+                const current = '{{ dept or '' }}';
+                const existing = new Set(Array.from(sel.options).map(o => o.value));
+                data.departments.forEach(d => {
+                    if (!existing.has(d)) {
+                        const opt = document.createElement('option');
+                        opt.value = d;
+                        opt.textContent = d;
+                        if (current && d === current) opt.selected = true;
+                        sel.appendChild(opt);
+                    }
+                });
+            }
+        })
+        .catch(() => {});
+});
+</script>
+{% endblock %}
+
+

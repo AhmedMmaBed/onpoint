@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="{{ get_locale() }}" dir="{{ get_direction() }}">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}{% if session.username %}{{ settings.app_name if settings and settings.app_name else
+        _('app.name') }}{% else %}{{ _('app.name') }}{% endif %}{% endblock %}</title>
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700&family=Segoe+UI&display=swap"
+        rel="stylesheet">
+
+    {% if get_direction() == 'rtl' %}
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.rtl.min.css">
+    {% else %}
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    {% endif %}
+
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Cairo', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f8f9fa;
+        }
+
+        .navbar-brand {
+            font-weight: bold;
+            font-size: 1.5rem;
+        }
+
+        .sidebar {
+            min-height: calc(100vh - 56px);
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .sidebar .nav-link {
+            color: rgba(255, 255, 255, 0.8);
+            padding: 12px 20px;
+            margin: 2px 0;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+        }
+
+        .sidebar .nav-link:hover {
+            color: white;
+            background-color: rgba(255, 255, 255, 0.1);
+            transform: scale(1.02);
+        }
+
+        .sidebar .nav-link.active {
+            background-color: rgba(255, 255, 255, 0.2);
+            color: white;
+        }
+
+        .sidebar .nav-link i {
+            margin-inline-end: 10px;
+            width: 20px;
+            text-align: center;
+        }
+
+        .main-content {
+            padding: 20px;
+        }
+
+        .card {
+            border: none;
+            border-radius: 15px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+        }
+
+        .card-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 15px 15px 0 0 !important;
+            border: none;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 8px;
+            padding: 10px 20px;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        }
+
+        .table {
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .table thead th {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px;
+        }
+
+        .alert {
+            border-radius: 10px;
+            border: none;
+        }
+
+        .form-control,
+        .form-select {
+            border-radius: 8px;
+            border: 2px solid #e9ecef;
+            padding: 12px;
+        }
+
+        .form-control:focus,
+        .form-select:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+        }
+
+        .stats-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .stats-card .stats-number {
+            font-size: 2.5rem;
+            font-weight: bold;
+        }
+
+        .stats-card .stats-label {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        /* RTL Specific Overrides */
+        *[dir="rtl"] .me-auto {
+            margin-left: auto !important;
+            margin-right: 0 !important;
+        }
+
+        *[dir="rtl"] .ms-auto {
+            margin-right: auto !important;
+            margin-left: 0 !important;
+        }
+
+    </style>
+</head>
+
+<body>
+    <!-- شريط التنقل -->
+    <nav class="navbar navbar-expand-lg navbar-dark"
+        style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="{{ url_for('main.index') }}">
+                <i class="fas fa-users-cog me-2"></i>
+                {% if session.username %}
+                {{ settings.app_name if settings and settings.app_name else _('app.name') }}
+                {% else %}
+                {{ _('app.name') }}
+                {% endif %}
+            </a>
+
+            <!-- معلومات المستخدم وزر تسجيل الخروج -->
+            <div class="navbar-nav ms-auto">
+                {% if session.username %}
+                <!-- تم إزالة أزرار مزامنة البصمة -->
+
+                <!-- تنبيه الوثائق -->
+                {% if expiry_alerts and expiry_alerts|length > 0 %}
+                <div class="nav-item me-3">
+                    <a class="nav-link text-white position-relative" href="{{ url_for('document.documents') }}"
+                        title="{{ _('nav.alerts.docs_expiry') }}">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
+                            {{ expiry_alerts|length }}
+                        </span>
+                    </a>
+                </div>
+                {% endif %}
+
+                <!-- تنبيهات التأخير -->
+                <div class="nav-item me-3" id="lateAlertsContainer" style="display:none;">
+                    <a class="nav-link text-white position-relative" href="{{ url_for('report.late_two_days') }}"
+                        title="{{ _('nav.alerts.late_arrival') }}">
+                        <i class="fas fa-bell"></i>
+                        <span
+                            class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-warning text-dark"
+                            id="lateAlertsBadge">0</span>
+                    </a>
+                </div>
+
+                <div class="nav-item me-3" title="{{ _('nav.license_status') }}">
+                    {% if license_info and license_info.ok %}
+                    {% set dl = license_info.days_left %}
+                    {% if dl <= 7 %} <span class="badge bg-danger">{{ _('msg.license_days', days=dl) }}</span>
+                        {% elif dl <= 30 %} <span class="badge bg-warning text-dark">{{ _('msg.license_days', days=dl)
+                            }}</span>
+                            {% else %}
+                            <span class="badge bg-success">{{ _('msg.license_days', days=dl) }}</span>
+                            {% endif %}
+                            {% else %}
+                            <a class="badge bg-secondary text-decoration-none"
+                                href="{{ url_for('main.license_page') }}">{{ _('btn.activate_license') }}</a>
+                            {% endif %}
+                </div>
+
+                <!-- Language Switcher -->
+                <div class="nav-item dropdown me-3">
+                    <a class="nav-link dropdown-toggle text-white" href="#" data-bs-toggle="dropdown">
+                        <i class="fas fa-globe me-1"></i> {{ 'English' if get_locale() == 'en' else 'العربية' }}
+                    </a>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li><a class="dropdown-item" href="{{ url_for('main.set_language', code='ar') }}">العربية</a>
+                        </li>
+                        <li><a class="dropdown-item" href="{{ url_for('main.set_language', code='en') }}">English</a>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle text-white" href="#" id="userDropdown" role="button"
+                        data-bs-toggle="dropdown">
+                        <i class="fas fa-user-circle me-2"></i>
+                        {{ session.full_name }}
+                    </a>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li><span class="dropdown-item-text text-muted">
+                                <i class="fas fa-user-tag me-2"></i>{{ session.role }}
+                            </span></li>
+                        <li>
+                            <hr class="dropdown-divider">
+                        </li>
+                        <li><a class="dropdown-item" href="{{ url_for('auth.logout') }}">
+                                <i class="fas fa-sign-out-alt me-2"></i>{{ _('auth.logout') }}
+                            </a></li>
+                    </ul>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid">
+        <div class="row">
+            <!-- الشريط الجانبي -->
+            <nav class="col-md-3 col-lg-2 d-md-block sidebar collapse">
+                <div class="position-sticky pt-3">
+                    <ul class="nav flex-column">
+                        <li class="nav-item">
+                            <a class="nav-link {% if request.endpoint == 'main.index' %}active{% endif %}"
+                                href="{{ url_for('main.index') }}">
+                                <i class="fas fa-home"></i>
+                                {{ _('nav.home') }}
+                            </a>
+                        </li>
+                        {% if has_permission('employee.view') %}
+                        <li class="nav-item">
+                            <a class="nav-link {% if request.endpoint == 'employee.employees' %}active{% endif %}"
+                                href="{{ url_for('employee.employees') }}">
+                                <i class="fas fa-users"></i>
+                                {{ _('nav.employees') }}
+                            </a>
+                        </li>
+                        {% endif %}
+                        
+                        {% if has_permission('employee.view') %}
+                        <li class="nav-item">
+                            <a class="nav-link collapsed" href="#" data-bs-toggle="collapse"
+                                data-bs-target="#eosSubmenu">
+                                <i class="fas fa-user-times"></i>
+                                نهاية الخدمة
+                                <i class="fas fa-chevron-down ms-auto small float-end mt-1"></i>
+                            </a>
+                            <div class="collapse" id="eosSubmenu">
+                                <ul class="nav flex-column ms-3 bg-light rounded m-2">
+                                    <li class="nav-item">
+                                        <a class="nav-link py-2 text-dark" href="{{ url_for('eos.terminate_employee') }}">
+                                            <i class="fas fa-sign-out-alt small me-2"></i>إنهاء خدمة موظف
+                                        </a>
+                                    </li>
+                                    <li class="nav-item">
+                                        <a class="nav-link py-2 text-dark" href="{{ url_for('eos.list_eos') }}">
+                                            <i class="fas fa-history small me-2"></i>سجل المنتهية خدماتهم
+                                        </a>
+                                    </li>
+                                </ul>
+                            </div>
+                        </li>
+                        {% endif %}
+                        {% if has_permission('salary.view') %}
+                        <li class="nav-item">
+                            <a class="nav-link {% if request.endpoint == 'salary.salaries' %}active{% endif %}"
+                                href="{{ url_for('salary.salaries') }}">
+                                <i class="fas fa-money-bill-wave"></i>
+                                {{ _('nav.salaries') }}
+                            </a>
+                        </li>
+                        {% endif %}
+                        {% if has_permission('employee.view') %}
+                        <li class="nav-item">
+                            <a class="nav-link collapsed {% if request.endpoint in ['employee.manage_structure', 'employee.org_chart'] %}active{% endif %}" href="#" data-bs-toggle="collapse"
+                                data-bs-target="#structureSubmenu">
+                                <i class="fas fa-sitemap"></i>
+                                {{ _('nav.structure') }}
+                                <i class="fas fa-chevron-down ms-auto small float-end mt-1"></i>
+                            </a>
+                            <div class="collapse {% if request.endpoint in ['employee.manage_structure', 'employee.org_chart'] %}show{% endif %}" id="structureSubmenu">
+                                <ul class="nav flex-column ms-3 bg-light rounded m-2">
+                                    <li class="nav-item">
+                                        <a class="nav-link py-2 text-dark" href="{{ url_for('employee.manage_structure') }}">
+                                            <i class="fas fa-list small me-2"></i>إدارة الأقسام والمناصب
+                                        </a>
+                                    </li>
+                                    <li class="nav-item">
+                                        <a class="nav-link py-2 text-dark" href="{{ url_for('employee.org_chart') }}">
+                                            <i class="fas fa-project-diagram small me-2"></i>الهيكل التنظيمي
+                                        </a>
+                                    </li>
+                                </ul>
+                            </div>
+                        </li>
+                        {% endif %}
+                        <!-- زر إلى إعدادات الراتب المحسنة داخل التقارير العامة -->
+                        <li class="nav-item">
+                            <!-- تم إزالة زر التقارير المكرر هنا لأنه موجود بالأسفل -->
+                            <!-- إدارة الإجازات (Collapsible) -->
+                            {% if has_permission('leave.view') or has_permission('leave.manage') or
+                            has_permission('leave.settings') or has_permission('attendance.view') %}
+                        <li class="nav-item">
+                            <a class="nav-link collapsed" href="#" data-bs-toggle="collapse"
+                                data-bs-target="#leaveSubmenu">
+                                <i class="fas fa-calendar-alt"></i>
+                                إدارة الإجازات
+                                <i class="fas fa-chevron-down ms-auto small float-end mt-1"></i>
+                            </a>
+                            <div class="collapse" id="leaveSubmenu">
+                                <ul class="nav flex-column ms-3 bg-light rounded m-2">
+                                    {% if has_permission('leave.view') %}
+                                    <li class="nav-item">
+                                        <a class="nav-link py-2 text-dark" href="{{ url_for('leave.leaves') }}">
+                                            <i class="fas fa-calendar-alt small me-2"></i>{{ _('nav.leaves') }}
+                                        </a>
+                                    </li>
+                                    {% endif %}
+                                    <li class="nav-item">
+                                        <a class="nav-link py-2 text-dark" href="{{ url_for('leave.my_approvals') }}">
+                                            <i class="fas fa-check-double small me-2"></i>{{ _('nav.my_approvals', default='موافقاتي') }}
+                                        </a>
+                                    </li>
+                                    {% if has_permission('leave.manage') %}
+                                    <li class="nav-item">
+                                        <a class="nav-link py-2 text-dark"
+                                            href="{{ url_for('leave.leave_cancellations') }}">
+                                            <i class="fas fa-cut small me-2"></i>{{ _('nav.leave_cancellations') }}
+                                        </a>
+                                    </li>
+                                    {% endif %}
+                                    {% if has_permission('leave.settings') %}
+                                    <li class="nav-item">
+                                        <a class="nav-link py-2 text-dark"
+                                            href="{{ url_for('leave.official_holidays') }}">
+                                            <i class="fas fa-calendar-check small me-2"></i>{{
+                                            _('nav.official_holidays') }}
+                                        </a>
+                                    </li>
+                                    <li class="nav-item">
+                                        <a class="nav-link py-2 text-dark" href="{{ url_for('leave_settings.index') }}">
+                                            <i class="fas fa-sliders-h small me-2"></i>{{ _('nav.leave_settings') }}
+                                        </a>
+                                    </li>
+                                    {% endif %}
+                                    {% if has_permission('attendance.view') %}
+                                    <li class="nav-item">
+                                        <a class="nav-link py-2 text-dark"
+                                            href="{{ url_for('attendance_excuses.index') }}">
+                                            <i class="fas fa-clipboard-check small me-2"></i>{{
+                                            _('nav.attendance_excuses') }}
+                                        </a>
+                                    </li>
+                                    {% endif %}
+                                </ul>
+                            </div>
+                        </li>
+                        {% endif %}
+
+                        {% if has_permission('salary.settings') %}
+                        <li class="nav-item">
+                            <a class="nav-link {% if request.endpoint == 'shift.index' %}active{% endif %}"
+                                href="{{ url_for('shift.index') }}">
+                                <i class="fas fa-business-time"></i>
+                                {{ _('nav.shift_types') }}
+                            </a>
+                        </li>
+                        {% endif %}
+
+                        {% if has_permission('attendance.view') %}
+                        <li class="nav-item">
+                            <a class="nav-link {% if request.endpoint == 'attendance.fingerprint' %}active{% endif %}"
+                                href="{{ url_for('attendance.fingerprint') }}">
+                                <i class="fas fa-fingerprint"></i>
+                                {{ _('nav.fingerprint') }}
+                            </a>
+                        </li>
+
+                        {% endif %}
+                        <!-- التقارير (Collapsible) -->
+                        {% if has_permission('report.view') or has_permission('attendance.view') %}
+                        <li class="nav-item">
+                            <a class="nav-link collapsed" href="#" data-bs-toggle="collapse"
+                                data-bs-target="#reportSubmenu">
+                                <i class="fas fa-chart-pie"></i>
+                                {{ _('nav.reports') }}
+                                <i class="fas fa-chevron-down ms-auto small float-end mt-1"></i>
+                            </a>
+                            <div class="collapse" id="reportSubmenu">
+                                <ul class="nav flex-column ms-3 bg-light rounded m-2">
+                                    {% if has_permission('report.view') %}
+                                    <li class="nav-item">
+                                        <a class="nav-link py-2 text-dark" href="{{ url_for('report.reports') }}">
+                                            <i class="fas fa-chart-bar small me-2"></i>{{ _('nav.reports_general') if
+                                            _('nav.reports_general') != 'nav.reports_general' else 'التقارير العامة' }}
+                                        </a>
+                                    </li>
+                                    {% endif %}
+                                    {% if has_permission('attendance.view') %}
+                                    <li class="nav-item">
+                                        <a class="nav-link py-2 text-dark"
+                                            href="{{ url_for('report.presence_daily_report') }}">
+                                            <i class="fas fa-user-clock small me-2"></i>تقرير التواجد
+                                        </a>
+                                    </li>
+                                    <li class="nav-item">
+                                        <a class="nav-link py-2 text-dark"
+                                            href="{{ url_for('report.monthly_presence_report_page') }}">
+                                            <i class="fas fa-calendar-check small me-2"></i>تقرير التواجد الشهري
+                                        </a>
+                                    </li>
+                                    <li class="nav-item">
+                                        <a class="nav-link py-2 text-dark"
+                                            href="{{ url_for('report.custom_fingerprint_attendance') }}">
+                                            <i class="fas fa-calendar-alt small me-2"></i>تقرير الحضور (فترة مخصصة)
+                                        </a>
+                                    </li>
+                                    <li class="nav-item">
+                                        <a class="nav-link py-2 text-dark"
+                                            href="{{ url_for('report.custom_employees_report_page') }}">
+                                            <i class="fas fa-file-invoice-dollar small me-2"></i>التقرير الشامل (فترة مخصصة)
+                                        </a>
+                                    </li>
+                                    {% endif %}
+                                </ul>
+                            </div>
+                        </li>
+                        {% endif %}
+                        <!-- تمت إزالة رابط تقارير الحضور والانصراف -->
+                        {% if has_permission('employee.documents') %}
+                        <li class="nav-item">
+                            <a class="nav-link {% if request.endpoint == 'document.documents' %}active{% endif %}"
+                                href="{{ url_for('document.documents') }}">
+                                <i class="fas fa-file-alt"></i>
+                                {{ _('nav.documents') }}
+                                {% if expiry_alerts and expiry_alerts|length > 0 %}
+                                <span class="badge bg-danger ms-2">{{ expiry_alerts|length }}</span>
+                                {% endif %}
+                            </a>
+                        </li>
+                        {% endif %}
+                        {% if has_permission('admin.roles') or has_permission('admin.users') %}
+                        <li class="nav-item">
+                            <a class="nav-link collapsed" href="#" data-bs-toggle="collapse"
+                                data-bs-target="#adminSubmenu">
+                                <i class="fas fa-user-shield"></i>
+                                {{ _('nav.admin') }}
+                                <i class="fas fa-chevron-down ms-auto small float-end mt-1"></i>
+                            </a>
+                            <div class="collapse" id="adminSubmenu">
+                                <ul class="nav flex-column ms-3 bg-light rounded m-2">
+                                    {% if has_permission('admin.roles') %}
+                                    <li class="nav-item">
+                                        <a class="nav-link py-2 text-dark" href="{{ url_for('admin.roles_list') }}">
+                                            <i class="fas fa-id-card small me-2"></i>{{ _('nav.roles') }}
+                                        </a>
+                                    </li>
+                                    {% endif %}
+                                    {% if has_permission('admin.users') %}
+                                    <li class="nav-item">
+                                        <a class="nav-link py-2 text-dark" href="{{ url_for('admin.users_list') }}">
+                                            <i class="fas fa-users-cog small me-2"></i>{{ _('nav.users') }}
+                                        </a>
+                                    </li>
+                                    {% endif %}
+                                </ul>
+                            </div>
+                        </li>
+                        {% endif %}
+
+                        {% if has_permission('admin.settings') %}
+                        <li class="nav-item">
+                            <a class="nav-link {% if request.endpoint == 'main.settings' %}active{% endif %}"
+                                href="{{ url_for('main.settings') }}">
+                                <i class="fas fa-cog"></i>
+                                {{ _('nav.settings') }}
+                            </a>
+                        </li>
+                        {% endif %}
+                        {% if has_permission('salary.settings') %}
+                        <li class="nav-item">
+                            <a class="nav-link {% if request.endpoint == 'salary.salary_settings_v2_route' %}active{% endif %}"
+                                href="{{ url_for('salary.salary_settings_v2_route') }}">
+                                <i class="fas fa-cogs"></i>
+                                {{ _('nav.salary_settings_v2') }}
+                            </a>
+                        </li>
+                        {% endif %}
+                        {% if has_permission('admin.settings') or session.role == 'Admin' %}
+                        <li class="nav-item">
+                            <a class="nav-link {% if request.endpoint == 'translation.index' %}active{% endif %}"
+                                href="{{ url_for('translation.index') }}">
+                                <i class="fas fa-language"></i>
+                                {{ _('nav.translations') }}
+                            </a>
+                        </li>
+                        {% endif %}
+                    </ul>
+                </div>
+            </nav>
+
+            <!-- المحتوى الرئيسي -->
+            <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 main-content">
+                <!-- SweetAlert2 CSS -->
+                <link href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css" rel="stylesheet">
+                <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+                <!-- رسائل التنبيه باستخدام SweetAlert2 -->
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                <script>
+                    document.addEventListener('DOMContentLoaded', function () {
+                        {% for category, message in messages %}
+                        Swal.fire({
+                            title: {{ (_('msg.success') if category == 'success' else _('msg.alert')) | tojson }},
+                    text: { { message | tojson } },
+                    icon: { { ('success' if category == 'success' else 'error' if category == 'error' else 'warning') | tojson } },
+                    confirmButtonText: { { _('btn.ok') | tojson } },
+                    confirmButtonColor: '#667eea',
+                        timer: { { 3000 if category == 'success' else 'null' } },
+                    timerProgressBar: { { 'true' if category == 'success' else 'false' } }
+                        });
+                    {% endfor %}
+                            });
+
+                    // Inject Global Translations
+                    window.LOCALE = {{ get_locale() | string | tojson }};
+                    window.DIR = {{ get_direction() | tojson }};
+                    window.TRANS = {
+                        confirm: {{ _('msg.confirm') | tojson }}
+                    };
+                </script>
+                {% endif %}
+                {% endwith %}
+
+                {% block content %}{% endblock %}
+
+                <!-- Footer -->
+                <footer class="sticky-footer bg-white mt-4 rounded shadow-sm p-3">
+                    <div class="container my-auto">
+                        <div class="copyright text-center my-auto">
+                            <span>{{ _('footer.rights_reserved') }} &copy; ONpoint HR {{ now.year if now else '2025'
+                                }}</span>
+                            <br>
+                            <small class="text-muted">
+                                {{ _('footer.developed_by') }}: (<span dir="ltr">+965 98953511</span>) | {{
+                                _('footer.company') }}: ONZ.one
+                            </small>
+                        </div>
+                    </div>
+                </footer>
+            </main>
+        </div>
+    </div>
+
+    <!-- Move jQuery before Bootstrap for compatibility -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- تم إزالة دوال مزامنة البصمة -->
+    <script>
+        // تهيئة tooltips
+        document.addEventListener('DOMContentLoaded', function () {
+            var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+            var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+                return new bootstrap.Tooltip(tooltipTriggerEl);
+            });
+        });
+
+        // دالة إظهار التنبيهات using SweetAlert2
+        function showAlert(message, type) {
+            Swal.fire({
+                title: type === 'success' ? 'نجاح' : (type === 'danger' || type === 'error' ? 'خطأ' : 'تنبيه'),
+                text: message,
+                icon: type === 'danger' ? 'error' : type,
+                confirmButtonText: 'حسناً',
+                confirmButtonColor: '#667eea',
+                timer: type === 'success' ? 3000 : null,
+                timerProgressBar: type === 'success'
+            });
+        }
+        // استطلاع تنبيهات التأخير (Admins فقط)
+        document.addEventListener('DOMContentLoaded', function () {
+            const role = '{{ session.role or "" }}';
+            if (!role || role.toLowerCase() !== 'admin') return;
+            const container = document.getElementById('lateAlertsContainer');
+            const badge = document.getElementById('lateAlertsBadge');
+
+            async function pollLateAlerts() {
+                try {
+                    const res = await fetch('/api/late_arrival_alerts');
+                    const data = await res.json();
+                    if (!data.success) return;
+                    const count = data.count || 0;
+                    if (count > 0) {
+                        container.style.display = '';
+                        badge.textContent = count;
+
+                        // Check if we already showed the alert in this session
+                        if (!sessionStorage.getItem('lateAlertShown')) {
+                            // نص مختصر للتنبيه
+                            const list = (data.alerts || []).slice(0, 3).map(a => `${a.name} (${a.employee_number}) تأخير ${a.late_minutes}د`).join('، ');
+                            showAlert(`تنبيه تأخير: ${list}${count > 3 ? '، والمزيد...' : ''}`, 'warning');
+
+                            // Mark as shown
+                            sessionStorage.setItem('lateAlertShown', 'true');
+                        }
+                    } else {
+                        container.style.display = 'none';
+                    }
+                } catch (e) { /* ignore */ }
+            }
+
+            // استدعاء أولي ثم كل 5 دقائق
+            pollLateAlerts();
+            setInterval(pollLateAlerts, 5 * 60 * 1000);
+        });
+    </script>
+
+    {% block scripts %}{% endblock %}
+</body>
+
+</html>

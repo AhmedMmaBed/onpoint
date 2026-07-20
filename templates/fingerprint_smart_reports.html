@@ -1,0 +1,230 @@
+{% extends "base.html" %}
+
+{% block title %}التقارير الذكية للبصمة{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0">
+                        <i class="fas fa-chart-line me-2"></i>
+                        التقارير الذكية للبصمة
+                    </h4>
+                    <small>تقارير مبنية على الوقت فقط (مش check_type) مع ربط الشفتات</small>
+                </div>
+                <div class="card-body">
+                    <div class="row g-4">
+                        <!-- المتأخرون (رابط سريع) -->
+                        <div class="col-md-12">
+                            <div class="card border-danger">
+                                <div class="card-header bg-danger text-white">
+                                    <h5 class="mb-0">
+                                        <i class="fas fa-bell-exclamation me-2"></i>
+                                        المتأخرون (اليوم)
+                                    </h5>
+                                </div>
+                                <div class="card-body">
+                                    <p class="mb-2">قائمة الموظفين الذين تجاوزوا فترة السماح اليوم.</p>
+                                    <a href="{{ url_for('report.late_two_days') }}"
+                                        class="btn btn-outline-danger btn-sm">
+                                        <i class="fas fa-eye me-1"></i>عرض الصفحة
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- تقرير يومي -->
+                        <div class="col-md-6">
+                            <div class="card border-info">
+                                <div class="card-header bg-info text-white">
+                                    <h5 class="mb-0">
+                                        <i class="fas fa-calendar-day me-2"></i>
+                                        التقرير اليومي الذكي
+                                    </h5>
+                                </div>
+                                <div class="card-body">
+                                    <p class="card-text">
+                                        تقرير حضور يومي بناءً على:
+                                    </p>
+                                    <ul class="list-unstyled">
+                                        <li><i class="fas fa-clock text-success me-2"></i>أول بصمة = دخول</li>
+                                        <li><i class="fas fa-clock text-danger me-2"></i>آخر بصمة = خروج</li>
+                                        <li><i class="fas fa-users text-info me-2"></i>الشفتات من صفحة الشفتات</li>
+                                        <li><i class="fas fa-calculator text-warning me-2"></i>حساب التأخير والانصراف
+                                            المبكر</li>
+                                    </ul>
+
+                                    <form action="{{ url_for('report.smart_reports_daily') }}" method="GET"
+                                        class="mb-3">
+                                        <div class="input-group">
+                                            <input type="date" class="form-control" name="date" value="" required>
+                                            <button type="submit" class="btn btn-info">
+                                                <i class="fas fa-search me-1"></i>عرض التقرير
+                                            </button>
+                                        </div>
+                                    </form>
+
+                                    <a href="{{ url_for('report.smart_reports_daily') }}"
+                                        class="btn btn-outline-info btn-sm">
+                                        <i class="fas fa-eye me-1"></i>تقرير اليوم
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- تقرير شهري -->
+                        <div class="col-md-6">
+                            <div class="card border-success">
+                                <div class="card-header bg-success text-white">
+                                    <h5 class="mb-0">
+                                        <i class="fas fa-calendar-alt me-2"></i>
+                                        التقرير الشهري الذكي
+                                    </h5>
+                                </div>
+                                <div class="card-body">
+                                    <p class="card-text">
+                                        تقرير شهري شامل يشمل:
+                                    </p>
+                                    <ul class="list-unstyled">
+                                        <li><i class="fas fa-chart-bar text-primary me-2"></i>إحصائيات شاملة</li>
+                                        <li><i class="fas fa-users text-success me-2"></i>تفاصيل كل موظف</li>
+                                        <li><i class="fas fa-clock text-warning me-2"></i>إجمالي ساعات العمل</li>
+                                        <li><i class="fas fa-exclamation-triangle text-danger me-2"></i>إجمالي التأخير
+                                        </li>
+                                    </ul>
+
+                                    <form action="{{ url_for('report.smart_reports_monthly') }}" method="GET"
+                                        class="mb-3">
+                                        <div class="row">
+                                            <div class="col-6">
+                                                <select name="month" class="form-select form-select-sm" required>
+                                                    {% for i in range(1, 13) %}
+                                                    <option value="{{ i }}" {% if i==8 %}selected{% endif %}>
+                                                        {% set months = ['', 'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو',
+                                                        'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر',
+                                                        'ديسمبر'] %}
+                                                        {{ months[i] }}
+                                                    </option>
+                                                    {% endfor %}
+                                                </select>
+                                            </div>
+                                            <div class="col-6">
+                                                <select name="year" class="form-select form-select-sm" required>
+                                                    {% for year in range(2023, 2027) %}
+                                                    <option value="{{ year }}" {% if year==2025 %}selected{% endif %}>
+                                                        {{ year }}
+                                                    </option>
+                                                    {% endfor %}
+                                                </select>
+                                            </div>
+                                        </div>
+                                        <button type="submit" class="btn btn-success btn-sm mt-2 w-100">
+                                            <i class="fas fa-chart-line me-1"></i>عرض التقرير الشهري
+                                        </button>
+                                    </form>
+
+                                    <a href="{{ url_for('report.smart_reports_monthly') }}"
+                                        class="btn btn-outline-success btn-sm">
+                                        <i class="fas fa-calendar me-1"></i>الشهر الحالي
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- تقرير نطاق تاريخ جديد -->
+                        <div class="col-md-12">
+                            <div class="card border-primary">
+                                <div class="card-header bg-primary text-white">
+                                    <h5 class="mb-0"><i class="fas fa-calendar me-2"></i>تقارير الحضور والانصراف الشهري
+                                        (نطاق تاريخ)</h5>
+                                </div>
+                                <div class="card-body">
+                                    <p class="mb-2">يجلب كل بصمات جميع الموظفين من تاريخ إلى تاريخ، ويحسب لكل يوم:
+                                        الحالة، التأخير عند بداية الشفت، والانصراف المتأخر.</p>
+                                    <form action="{{ url_for('report.smart_reports_range') }}" method="GET"
+                                        class="row g-2 align-items-end">
+                                        <div class="col-md-4">
+                                            <label class="form-label">من تاريخ</label>
+                                            <input type="date" name="start" class="form-control" required>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <label class="form-label">إلى تاريخ</label>
+                                            <input type="date" name="end" class="form-control" required>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <button type="submit" class="btn btn-primary w-100"><i
+                                                    class="fas fa-search me-1"></i>عرض التقرير</button>
+                                        </div>
+                                    </form>
+                                    <div class="mt-2">
+                                        <a href="{{ url_for('report.smart_reports_range') }}"
+                                            class="btn btn-outline-primary btn-sm">
+                                            <i class="fas fa-calendar-check me-1"></i>الشهر الحالي (افتراضي)
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- معلومات إضافية -->
+                    <div class="row mt-4">
+                        <div class="col-12">
+                            <div class="alert alert-info">
+                                <h6><i class="fas fa-info-circle me-2"></i>كيف يعمل النظام الذكي:</h6>
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <ul class="mb-0">
+                                            <li><strong>الدخول:</strong> أول بصمة في اليوم</li>
+                                            <li><strong>الخروج:</strong> آخر بصمة في اليوم</li>
+                                            <li><strong>الشفتات:</strong> من صفحة إدارة الشفتات</li>
+                                        </ul>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <ul class="mb-0">
+                                            <li><strong>التأخير:</strong> مقارنة الدخول بوقت الشفت</li>
+                                            <li><strong>الانصراف المبكر:</strong> مقارنة الخروج بوقت الشفت</li>
+                                            <li><strong>لا يعتمد على check_type</strong></li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- أزرار سريعة -->
+                    <div class="row mt-3">
+                        <div class="col-12">
+                            <div class="d-flex gap-2 flex-wrap">
+                                <a href="{{ url_for('attendance.fingerprint') }}"
+                                    class="btn btn-outline-secondary btn-sm">
+                                    <i class="fas fa-arrow-left me-1"></i>العودة لنظام البصمة
+                                </a>
+                                <a href="{{ url_for('salary.shift_types') }}" class="btn btn-outline-primary btn-sm">
+                                    <i class="fas fa-business-time me-1"></i>أنواع الشفتات
+                                </a>
+                                <a href="{{ url_for('report.fingerprint_attendance') }}"
+                                    class="btn btn-outline-info btn-sm">
+                                    <i class="fas fa-fingerprint me-1"></i>سجلات البصمة التفصيلية
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // تحديث التاريخ تلقائياً
+    document.addEventListener('DOMContentLoaded', function () {
+        const dateInput = document.querySelector('input[type="date"]');
+        if (dateInput) {
+            const today = new Date().toISOString().split('T')[0];
+            dateInput.value = today;
+        }
+    });
+</script>
+{% endblock %}

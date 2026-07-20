@@ -1,0 +1,296 @@
+{% extends "base.html" %}
+
+{% block title %}{{ _('page.title.settings') }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">{{ _('header.system_settings') }}</h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#editSettingsModal">
+            <i class="fas fa-edit me-2"></i>{{ _('btn.edit_settings') }}
+        </button>
+    </div>
+</div>
+
+<!-- إعدادات النظام -->
+<div class="row">
+    <!-- معلومات التطبيق -->
+    <div class="col-md-6 mb-4">
+        <div class="card h-100">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-info-circle me-2"></i>{{ _('header.app_info') }}</h5>
+            </div>
+            <div class="card-body">
+                <div class="row mb-3">
+                    <div class="col-sm-4 fw-bold">{{ _('label.app_name') }}:</div>
+                    <div class="col-sm-8">{{ settings.app_name }}</div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-sm-4 fw-bold">{{ _('label.app_version') }}:</div>
+                    <div class="col-sm-8">{{ settings.app_version }}</div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-sm-4 fw-bold">{{ _('label.company_name') }}:</div>
+                    <div class="col-sm-8">{{ settings.company_name }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- إعدادات العملة -->
+    <div class="col-md-6 mb-4">
+        <div class="card h-100">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-money-bill-wave me-2"></i>{{ _('header.currency_settings') }}</h5>
+            </div>
+            <div class="card-body">
+                <div class="row mb-3">
+                    <div class="col-sm-4 fw-bold">{{ _('label.base_currency') }}:</div>
+                    <div class="col-sm-8">{{ settings.currency_name }} ({{ settings.currency_symbol }})</div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-sm-4 fw-bold">{{ _('label.currency_code') }}:</div>
+                    <div class="col-sm-8">{{ settings.currency_code }}</div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-sm-4 fw-bold">{{ _('label.currency_position') }}:</div>
+                    <div class="col-sm-8">
+                        {% if settings.currency_position == 'right' %}
+                        <span class="badge bg-success">{{ _('option.after_number') }}</span>
+                        {% else %}
+                        <span class="badge bg-info">{{ _('option.before_number') }}</span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- إعدادات إضافية -->
+<div class="row">
+    <!-- إعدادات النظام -->
+    <div class="col-md-6 mb-4">
+        <div class="card h-100">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-cogs me-2"></i>{{ _('header.general_settings') }}</h5>
+            </div>
+            <div class="card-body">
+                <div class="row mb-3">
+                    <div class="col-sm-4 fw-bold">{{ _('label.default_language') }}:</div>
+                    <div class="col-sm-8">
+                        {% if settings.default_language == 'ar' %}
+                        <span class="badge bg-primary">{{ _('lang.arabic') }}</span>
+                        {% else %}
+                        <span class="badge bg-secondary">{{ settings.default_language }}</span>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-sm-4 fw-bold">{{ _('label.timezone') }}:</div>
+                    <div class="col-sm-8">
+                        {% if settings.timezone == 'Asia/Riyadh' %}
+                        <span class="badge bg-success">{{ _('timezone.riyadh') }}</span>
+                        {% else %}
+                        <span class="badge bg-secondary">{{ settings.timezone }}</span>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-sm-4 fw-bold">{{ _('label.working_hours') }}:</div>
+                    <div class="col-sm-8">{{ settings.working_hours_per_day }} {{ _('unit.work_hours') }}</div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-sm-4 fw-bold">{{ _('label.weekend_days') }}:</div>
+                    <div class="col-sm-8">{{ settings.weekend_days or 'Fri,Sat' }}</div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-sm-4 fw-bold">{{ _('label.official_work_time') }}:</div>
+                    <div class="col-sm-8">{{ (settings.work_start_time or '08:00') ~ ' - ' ~ (settings.work_end_time or
+                        '16:00') }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- معلومات الاتصال -->
+    <div class="col-md-6 mb-4">
+        <div class="card h-100">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-address-book me-2"></i>{{ _('header.contact_info') }}</h5>
+            </div>
+            <div class="card-body">
+                <div class="row mb-3">
+                    <div class="col-sm-4 fw-bold">{{ _('label.company_address') }}:</div>
+                    <div class="col-sm-8">{{ settings.company_address or _('status.not_specified') }}</div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-sm-4 fw-bold">{{ _('label.phone') }}:</div>
+                    <div class="col-sm-8">{{ settings.company_phone or _('status.not_specified') }}</div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-sm-4 fw-bold">{{ _('label.email') }}:</div>
+                    <div class="col-sm-8">{{ settings.company_email or _('status.not_specified') }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal تعديل الإعدادات -->
+<div class="modal fade" id="editSettingsModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">{{ _('modal.title.edit_settings') }}</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('main.update_settings') }}">
+                <div class="modal-body">
+                    <div class="row">
+                        <!-- معلومات التطبيق -->
+                        <div class="col-md-6">
+                            <h6 class="mb-3">{{ _('header.app_info') }}</h6>
+                            <div class="mb-3">
+                                <label for="app_name" class="form-label">{{ _('label.app_name') }}</label>
+                                <input type="text" class="form-control" id="app_name" name="app_name"
+                                    value="{{ settings.app_name }}" required>
+                            </div>
+                            <div class="mb-3">
+                                <label for="company_name" class="form-label">{{ _('label.company_name') }}</label>
+                                <input type="text" class="form-control" id="company_name" name="company_name"
+                                    value="{{ settings.company_name }}" required>
+                            </div>
+                        </div>
+
+                        <!-- إعدادات العملة -->
+                        <div class="col-md-6">
+                            <h6 class="mb-3">{{ _('header.currency_settings') }}</h6>
+                            <div class="mb-3">
+                                <label for="currency_name" class="form-label">{{ _('label.currency_name') }}</label>
+                                <input type="text" class="form-control" id="currency_name" name="currency_name"
+                                    value="{{ settings.currency_name }}" required>
+                            </div>
+                            <div class="mb-3">
+                                <label for="currency_symbol" class="form-label">{{ _('label.currency_symbol') }}</label>
+                                <input type="text" class="form-control" id="currency_symbol" name="currency_symbol"
+                                    value="{{ settings.currency_symbol }}" required>
+                            </div>
+                            <div class="mb-3">
+                                <label for="currency_code" class="form-label">{{ _('label.currency_iso_code') }}</label>
+                                <input type="text" class="form-control" id="currency_code" name="currency_code"
+                                    value="{{ settings.currency_code }}" required>
+                            </div>
+                            <div class="mb-3">
+                                <label for="currency_position" class="form-label">{{ _('label.currency_position')
+                                    }}</label>
+                                <select class="form-select" id="currency_position" name="currency_position" required>
+                                    <option value="right" {% if settings.currency_position=='right' %}selected{% endif
+                                        %}>{{ _('option.after_number') }}</option>
+                                    <option value="left" {% if settings.currency_position=='left' %}selected{% endif %}>
+                                        {{ _('option.before_number') }}</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row mt-3">
+                        <!-- إعدادات النظام -->
+                        <div class="col-md-6">
+                            <h6 class="mb-3">{{ _('header.general_settings') }}</h6>
+                            <div class="mb-3">
+                                <label for="working_hours_per_day" class="form-label">{{ _('label.working_hours')
+                                    }}</label>
+                                <input type="number" class="form-control" id="working_hours_per_day"
+                                    name="working_hours_per_day" value="{{ settings.working_hours_per_day }}" min="1"
+                                    max="24" required>
+                            </div>
+                            <div class="mb-3">
+                                <label for="default_language" class="form-label">{{ _('label.default_language')
+                                    }}</label>
+                                <select class="form-select" id="default_language" name="default_language" required>
+                                    <option value="ar" {% if settings.default_language=='ar' %}selected{% endif %}>{{
+                                        _('lang.arabic') }}</option>
+                                    <option value="en" {% if settings.default_language=='en' %}selected{% endif %}>
+                                        English</option>
+                                </select>
+                            </div>
+                            <div class="mb-3">
+                                <label for="timezone" class="form-label">{{ _('label.timezone') }}</label>
+                                <select class="form-select" id="timezone" name="timezone" required>
+                                    <option value="Asia/Riyadh" {% if settings.timezone=='Asia/Riyadh' %}selected{%
+                                        endif %}>{{ _('timezone.riyadh') }}</option>
+                                    <option value="Asia/Dubai" {% if settings.timezone=='Asia/Dubai' %}selected{% endif
+                                        %}>{{ _('timezone.dubai') }}</option>
+                                    <option value="Asia/Kuwait" {% if settings.timezone=='Asia/Kuwait' %}selected{%
+                                        endif %}>{{ _('timezone.kuwait') }}</option>
+                                    <option value="Asia/Qatar" {% if settings.timezone=='Asia/Qatar' %}selected{% endif
+                                        %}>{{ _('timezone.qatar') }}</option>
+                                </select>
+                            </div>
+                            <div class="mb-3">
+                                <label for="weekend_days" class="form-label">{{ _('label.weekend_days') }}</label>
+                                <select class="form-select" id="weekend_days" name="weekend_days">
+                                    {% set wd = (settings.weekend_days or 'Fri,Sat') %}
+                                    <option value="Fri" {% if wd=='Fri' %}selected{% endif %}>{{ _('day.friday') }}
+                                    </option>
+                                    <option value="Sat" {% if wd=='Sat' %}selected{% endif %}>{{ _('day.saturday') }}
+                                    </option>
+                                    <option value="Sun" {% if wd=='Sun' %}selected{% endif %}>{{ _('day.sunday') }}
+                                    </option>
+                                    <option value="Fri,Sat" {% if wd=='Fri,Sat' %}selected{% endif %}>{{
+                                        _('days.fri_sat') }}</option>
+                                    <option value="Sat,Sun" {% if wd=='Sat,Sun' %}selected{% endif %}>{{
+                                        _('days.sat_sun') }}</option>
+                                </select>
+                            </div>
+                            <div class="mb-3">
+                                <label for="work_start_time" class="form-label">{{ _('label.work_start_time') }}</label>
+                                <input type="time" class="form-control" id="work_start_time" name="work_start_time"
+                                    value="{{ settings.work_start_time or '08:00' }}">
+                            </div>
+                            <div class="mb-3">
+                                <label for="work_end_time" class="form-label">{{ _('label.work_end_time') }}</label>
+                                <input type="time" class="form-control" id="work_end_time" name="work_end_time"
+                                    value="{{ settings.work_end_time or '16:00' }}">
+                            </div>
+                        </div>
+
+                        <!-- معلومات الاتصال -->
+                        <div class="col-md-6">
+                            <h6 class="mb-3">{{ _('header.contact_info') }}</h6>
+                            <div class="mb-3">
+                                <label for="company_phone" class="form-label">{{ _('label.company_phone') }}</label>
+                                <input type="tel" class="form-control" id="company_phone" name="company_phone"
+                                    value="{{ settings.company_phone }}">
+                            </div>
+                            <div class="mb-3">
+                                <label for="company_email" class="form-label">{{ _('label.company_email') }}</label>
+                                <input type="email" class="form-control" id="company_email" name="company_email"
+                                    value="{{ settings.company_email }}">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row mt-3">
+                        <div class="col-12">
+                            <div class="mb-3">
+                                <label for="company_address" class="form-label">{{ _('label.company_address') }}</label>
+                                <textarea class="form-control" id="company_address" name="company_address"
+                                    rows="3">{{ settings.company_address }}</textarea>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{ _('btn.cancel')
+                        }}</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save me-2"></i>{{ _('btn.save_settings') }}
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

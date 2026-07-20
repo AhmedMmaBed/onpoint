@@ -1,0 +1,593 @@
+{% extends "base.html" %}
+
+{% block title %}{{ _('page.title.salary_management') }} - {{ _('app.name') }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">{{ _('header.salary_management') }}</h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <div class="btn-group me-2">
+            <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addSalaryModal">
+                <i class="fas fa-plus me-2"></i>{{ _('btn.add_new_salary') }}
+            </button>
+            <button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#calculateSalaryModal">
+                <i class="fas fa-calculator me-2"></i>{{ _('btn.auto_calculate_salary') }}
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- جدول الرواتب -->
+<div class="card">
+    <div class="card-header">
+        <h5 class="mb-0"><i class="fas fa-money-bill-wave me-2"></i>{{ _('header.salaries_list') }}</h5>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>{{ _('tbl.header.employee') }}</th>
+                        <th>{{ _('tbl.header.month_year') }}</th>
+                        <th>{{ _('tbl.header.base_salary') }}</th>
+                        <th>{{ _('tbl.header.allowances') }}</th>
+                        <th>{{ _('tbl.header.deductions') }}</th>
+                        <th>{{ _('tbl.header.net_salary') }}</th>
+                        <th>{{ _('tbl.header.payment_date') }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for salary in salaries %}
+                    <tr>
+                        <td>
+                            <div class="d-flex align-items-center">
+                                <div class="avatar-sm bg-primary text-white rounded-circle d-flex align-items-center justify-content-center me-2"
+                                    style="width: 35px; height: 35px;">
+                                    {{ salary.name[0] if salary.name else '?' }}
+                                </div>
+                                <div>
+                                    <div class="fw-bold">{{ salary.name }}</div>
+                                    {% if salary.arabic_name %}
+                                    <div class="text-dark fw-bold small">{{ salary.arabic_name }}</div>
+                                    {% endif %}
+                                    <small class="text-muted">{{ salary.employee_number }}</small>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <span class="badge bg-info">{{ salary.month }}/{{ salary.year }}</span>
+                        </td>
+                        <td>
+                            <span class="fw-bold text-primary">{{ format_currency(salary.base_salary) }}</span>
+                        </td>
+                        <td>
+                            {% if salary.allowances > 0 %}
+                            <span class="text-success">+{{ format_currency(salary.allowances) }}</span>
+                            {% else %}
+                            <span class="text-muted">-</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if salary.deductions > 0 %}
+                            <span class="text-danger">-{{ format_currency(salary.deductions) }}</span>
+                            {% else %}
+                            <span class="text-muted">-</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="fw-bold text-success fs-6">{{ format_currency(salary.net_salary) }}</span>
+                        </td>
+                        <td>
+                            {% if salary.payment_date %}
+                            <span class="text-muted">{{ salary.payment_date }}</span>
+                            {% else %}
+                            <span class="badge bg-warning">{{ _('status.not_paid') }}</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="7" class="text-center text-muted py-4">
+                            <i class="fas fa-money-bill-wave fa-3x mb-3" style="opacity: 0.3;"></i>
+                            <p>{{ _('msg.no_salaries_recorded') }}</p>
+                            <button type="button" class="btn btn-primary" data-bs-toggle="modal"
+                                data-bs-target="#addSalaryModal">
+                                <i class="fas fa-plus me-2"></i>{{ _('btn.add_first_salary') }}
+                            </button>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Modal إضافة راتب جديد -->
+<div class="modal fade" id="addSalaryModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fas fa-plus me-2"></i>{{ _('modal.add_salary_title') }}</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('salary.add_salary') }}">
+                <div class="modal-body">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="employee_id" class="form-label">{{ _('label.employee') }} <span
+                                    class="text-danger">*</span></label>
+                            <select class="form-select" id="employee_id" name="employee_id" required>
+                                <option value="">{{ _('select.choose_employee') }}</option>
+                                {% for employee in employees %}
+                                <option value="{{ employee.id }}" data-salary="{{ employee.salary }}">
+                                    {{ employee.name }} ({{ employee.employee_number }}) - {{
+                                    format_currency(employee.salary) }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="month" class="form-label">{{ _('label.month') }} <span
+                                    class="text-danger">*</span></label>
+                            <select class="form-select" id="month" name="month" required>
+                                <option value="">{{ _('select.choose_month') }}</option>
+                                <option value="1">{{ _('month.jan') }}</option>
+                                <option value="2">{{ _('month.feb') }}</option>
+                                <option value="3">{{ _('month.mar') }}</option>
+                                <option value="4">{{ _('month.apr') }}</option>
+                                <option value="5">{{ _('month.may') }}</option>
+                                <option value="6">{{ _('month.jun') }}</option>
+                                <option value="7">{{ _('month.jul') }}</option>
+                                <option value="8">{{ _('month.aug') }}</option>
+                                <option value="9">{{ _('month.sep') }}</option>
+                                <option value="10">{{ _('month.oct') }}</option>
+                                <option value="11">{{ _('month.nov') }}</option>
+                                <option value="12">{{ _('month.dec') }}</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="year" class="form-label">{{ _('label.year') }} <span
+                                    class="text-danger">*</span></label>
+                            <select class="form-select" id="year" name="year" required>
+                                <option value="">{{ _('select.choose_year') }}</option>
+                                <option value="2025">2025</option>
+                                <option value="2024">2024</option>
+                                <option value="2023">2023</option>
+                                <option value="2022">2022</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="base_salary" class="form-label">{{ _('label.base_salary') }} <span
+                                    class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <input type="number" class="form-control" id="base_salary" name="base_salary"
+                                    step="0.01" min="0" required>
+                                <span class="input-group-text">{{ settings.currency_symbol }}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="allowances" class="form-label">{{ _('label.allowances') }}</label>
+                            <div class="input-group">
+                                <input type="number" class="form-control" id="allowances" name="allowances" step="0.01"
+                                    min="0" value="0">
+                                <span class="input-group-text">{{ settings.currency_symbol }}</span>
+                            </div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="deductions" class="form-label">{{ _('label.deductions') }}</label>
+                            <div class="input-group">
+                                <input type="number" class="form-control" id="deductions" name="deductions" step="0.01"
+                                    min="0" value="0">
+                                <span class="input-group-text">{{ settings.currency_symbol }}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{ _('btn.cancel')
+                        }}</button>
+                    <button type="submit" class="btn btn-primary">{{ _('btn.save_salary') }}</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal حساب راتب تلقائي -->
+<div class="modal fade" id="calculateSalaryModal" tabindex="-1">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fas fa-calculator me-2"></i>{{ _('modal.auto_calculate_title') }}</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row">
+                    <div class="col-md-4 mb-3">
+                        <label for="calc_employee_id" class="form-label">{{ _('label.employee') }} <span
+                                class="text-danger">*</span></label>
+                        <select class="form-select" id="calc_employee_id" name="calc_employee_id" required>
+                            <option value="">{{ _('select.choose_employee') }}</option>
+                            {% for employee in employees %}
+                            <option value="{{ employee.id }}" data-salary="{{ employee.salary }}">
+                                {{ employee.name }} ({{ employee.employee_number }}) - {{
+                                format_currency(employee.salary) }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label for="calc_month" class="form-label">{{ _('label.month') }} <span
+                                class="text-danger">*</span></label>
+                        <select class="form-select" id="calc_month" name="calc_month" required>
+                            <option value="">{{ _('select.choose_month') }}</option>
+                            <option value="1">{{ _('month.jan') }}</option>
+                            <option value="2">{{ _('month.feb') }}</option>
+                            <option value="3">{{ _('month.mar') }}</option>
+                            <option value="4">{{ _('month.apr') }}</option>
+                            <option value="5">{{ _('month.may') }}</option>
+                            <option value="6">{{ _('month.jun') }}</option>
+                            <option value="7">{{ _('month.jul') }}</option>
+                            <option value="8">{{ _('month.aug') }}</option>
+                            <option value="9">{{ _('month.sep') }}</option>
+                            <option value="10">{{ _('month.oct') }}</option>
+                            <option value="11">{{ _('month.nov') }}</option>
+                            <option value="12">{{ _('month.dec') }}</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label for="calc_year" class="form-label">{{ _('label.year') }} <span
+                                class="text-danger">*</span></label>
+                        <select class="form-select" id="calc_year" name="calc_year" required>
+                            <option value="">{{ _('select.choose_year') }}</option>
+                            <option value="2025">2025</option>
+                            <option value="2024">2024</option>
+                            <option value="2023">2023</option>
+                            <option value="2022">2022</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="text-center mb-3">
+                    <button type="button" class="btn btn-primary" id="previewCalculation">
+                        <i class="fas fa-eye me-2"></i>{{ _('btn.preview_calculation') }}
+                    </button>
+                    <button type="button" class="btn btn-info ms-2" id="recalculateSalary">
+                        <i class="fas fa-redo me-2"></i>{{ _('btn.recalculate') }}
+                    </button>
+                </div>
+
+                <!-- نتائج الحساب -->
+                <div id="calculationResults" style="display: none;">
+                    <div class="card">
+                        <div class="card-header">
+                            <h6 class="mb-0"><i class="fas fa-chart-bar me-2"></i>{{ _('header.calculation_results') }}
+                            </h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <h6 class="text-primary">{{ _('header.employee_info') }}</h6>
+                                    <table class="table table-sm">
+                                        <tr>
+                                            <td>{{ _('label.name') }}:</td>
+                                            <td id="calc_employee_name">-</td>
+                                        </tr>
+                                        <tr>
+                                            <td>{{ _('label.employee_number') }}:</td>
+                                            <td id="calc_employee_number">-</td>
+                                        </tr>
+                                        <tr>
+                                            <td>{{ _('label.base_salary') }}:</td>
+                                            <td id="calc_base_salary">-</td>
+                                        </tr>
+                                        <tr>
+                                            <td>{{ _('label.official_hours') }}:</td>
+                                            <td id="calc_official_time">-</td>
+                                        </tr>
+                                    </table>
+                                </div>
+                                <div class="col-md-6">
+                                    <h6 class="text-success">{{ _('header.attendance_stats') }}</h6>
+                                    <table class="table table-sm">
+                                        <tr>
+                                            <td>{{ _('label.work_days_in_month') }}:</td>
+                                            <td id="calc_work_days">-</td>
+                                        </tr>
+                                        <tr>
+                                            <td>{{ _('label.actual_work_days') }}:</td>
+                                            <td id="calc_actual_days">-</td>
+                                        </tr>
+                                        <tr>
+                                            <td>{{ _('label.approved_leaves') }}:</td>
+                                            <td id="calc_leave_days">-</td>
+                                        </tr>
+                                        <tr>
+                                            <td>{{ _('label.absent_days') }}:</td>
+                                            <td id="calc_absent_days">-</td>
+                                        </tr>
+                                        <tr>
+                                            <td>{{ _('label.attendance_rate') }}:</td>
+                                            <td id="calc_attendance_rate">-</td>
+                                        </tr>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <div class="row mt-3">
+                                <div class="col-md-6">
+                                    <h6 class="text-info">{{ _('header.work_hours') }}</h6>
+                                    <table class="table table-sm">
+                                        <tr>
+                                            <td>{{ _('label.total_actual_hours') }}:</td>
+                                            <td id="calc_actual_hours">-</td>
+                                        </tr>
+                                        <tr>
+                                            <td>{{ _('label.total_official_hours') }}:</td>
+                                            <td id="calc_official_hours">-</td>
+                                        </tr>
+                                        <tr>
+                                            <td>{{ _('label.overtime_hours') }}:</td>
+                                            <td id="calc_overtime_hours">-</td>
+                                        </tr>
+                                        <tr>
+                                            <td>{{ _('label.late_minutes') }}:</td>
+                                            <td id="calc_late_minutes">-</td>
+                                        </tr>
+                                        <tr>
+                                            <td>{{ _('label.early_leave_minutes') }}:</td>
+                                            <td id="calc_early_leave">-</td>
+                                        </tr>
+                                        <tr class="table-warning">
+                                            <td><strong>{{ _('label.work_efficiency') }}:</strong></td>
+                                            <td id="calc_efficiency">-</td>
+                                        </tr>
+                                    </table>
+                                </div>
+                                <div class="col-md-6">
+                                    <h6 class="text-warning">{{ _('header.salary_details') }}</h6>
+                                    <table class="table table-sm">
+                                        <tr>
+                                            <td>{{ _('label.base_salary') }}:</td>
+                                            <td id="calc_salary_base">-</td>
+                                        </tr>
+                                        <tr>
+                                            <td>{{ _('label.overtime_allowance') }}:</td>
+                                            <td id="calc_overtime_allowance">-</td>
+                                        </tr>
+                                        <tr class="table-danger">
+                                            <td>{{ _('label.absence_deduction') }}:</td>
+                                            <td id="calc_absence_deduction">-</td>
+                                        </tr>
+                                        <tr class="table-danger">
+                                            <td>{{ _('label.late_deduction') }}:</td>
+                                            <td id="calc_late_deduction">-</td>
+                                        </tr>
+                                        <tr class="table-danger">
+                                            <td>{{ _('label.early_leave_deduction') }}:</td>
+                                            <td id="calc_early_leave_deduction">-</td>
+                                        </tr>
+                                        <tr class="table-danger">
+                                            <td>{{ _('label.other_deductions') }}:</td>
+                                            <td id="calc_other_deductions">-</td>
+                                        </tr>
+                                        <tr class="table-danger">
+                                            <td><strong>{{ _('label.total_deductions') }}:</strong></td>
+                                            <td id="calc_total_deductions"><strong>-</strong></td>
+                                        </tr>
+                                        <tr class="table-success">
+                                            <td><strong>{{ _('label.net_salary') }}:</strong></td>
+                                            <td id="calc_net_salary"><strong>-</strong></td>
+                                        </tr>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{ _('btn.cancel') }}</button>
+                <button type="button" class="btn btn-success" id="saveCalculatedSalary" style="display: none;">
+                    <i class="fas fa-save me-2"></i>{{ _('btn.save_calculated_salary') }}
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // تعيين القيم الافتراضية
+    document.addEventListener('DOMContentLoaded', function () {
+        const currentDate = new Date();
+        document.getElementById('month').value = currentDate.getMonth() + 1;
+        document.getElementById('year').value = currentDate.getFullYear();
+        document.getElementById('calc_month').value = currentDate.getMonth() + 1;
+        document.getElementById('calc_year').value = currentDate.getFullYear();
+    });
+
+    // تحديث الراتب الأساسي عند اختيار الموظف
+    document.getElementById('employee_id').addEventListener('change', function () {
+        const selectedOption = this.options[this.selectedIndex];
+        const baseSalary = selectedOption.getAttribute('data-salary');
+        if (baseSalary) {
+            document.getElementById('base_salary').value = baseSalary;
+        }
+    });
+
+    // معاينة حساب الراتب التلقائي
+    document.getElementById('previewCalculation').addEventListener('click', function () {
+        calculateSalary();
+    });
+
+    // إعادة حساب الراتب
+    document.getElementById('recalculateSalary').addEventListener('click', function () {
+        calculateSalary();
+    });
+
+    // دالة حساب الراتب
+    function calculateSalary() {
+        const employeeId = document.getElementById('calc_employee_id').value;
+        const month = document.getElementById('calc_month').value;
+        const year = document.getElementById('calc_year').value;
+
+        if (!employeeId || !month || !year) {
+            alert('{{ _("error.fill_all_fields") }}');
+            return;
+        }
+
+        // إظهار مؤشر التحميل على كلا الزرين
+        const previewBtn = document.getElementById('previewCalculation');
+        const recalcBtn = document.getElementById('recalculateSalary');
+
+        previewBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>{{ _("status.calculating") }}';
+        previewBtn.disabled = true;
+        recalcBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>{{ _("status.calculating") }}';
+        recalcBtn.disabled = true;
+
+        fetch('/salaries/preview_calculation', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+            },
+            body: `employee_id=${employeeId}&month=${month}&year=${year}`
+        })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    displayCalculationResults(data.data);
+                    document.getElementById('saveCalculatedSalary').style.display = 'inline-block';
+                } else {
+                    alert(data.message || '{{ _("error.calculation_failed") }}');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('{{ _("error.connection_error") }}');
+            })
+            .finally(() => {
+                // إعادة تعيين الزرين
+                previewBtn.innerHTML = '<i class="fas fa-eye me-2"></i>{{ _("btn.preview_calculation") }}';
+                previewBtn.disabled = false;
+                recalcBtn.innerHTML = '<i class="fas fa-redo me-2"></i>{{ _("btn.recalculate") }}';
+                recalcBtn.disabled = false;
+            });
+    }
+
+    // عرض نتائج الحساب
+    function displayCalculationResults(data) {
+        document.getElementById('calc_employee_name').textContent = data.employee_name;
+        document.getElementById('calc_employee_number').textContent = data.employee_number;
+        document.getElementById('calc_base_salary').textContent = formatCurrency(data.base_salary);
+        document.getElementById('calc_official_time').textContent = `${data.official_start_time} - ${data.official_end_time}`;
+
+        document.getElementById('calc_work_days').textContent = data.work_days_in_month;
+        document.getElementById('calc_actual_days').textContent = data.actual_work_days;
+        document.getElementById('calc_leave_days').textContent = data.approved_leave_days;
+        document.getElementById('calc_absent_days').textContent = data.absent_days;
+        document.getElementById('calc_attendance_rate').textContent = `${data.attendance_rate}%`;
+
+        document.getElementById('calc_actual_hours').textContent = `${data.total_actual_hours} {{ _("unit.hour") }}`;
+        document.getElementById('calc_official_hours').textContent = `${data.total_official_hours} {{ _("unit.hour") }}`;
+        document.getElementById('calc_overtime_hours').textContent = `${data.overtime_hours} {{ _("unit.hour") }}`;
+        document.getElementById('calc_late_minutes').textContent = `${data.late_minutes} {{ _("unit.minute") }}`;
+        document.getElementById('calc_early_leave').textContent = `${data.early_leave_minutes} {{ _("unit.minute") }}`;
+
+        // حساب كفاءة العمل
+        const efficiency = data.total_official_hours > 0 ?
+            ((data.total_actual_hours / data.total_official_hours) * 100).toFixed(1) : 0;
+        document.getElementById('calc_efficiency').textContent = `${efficiency}%`;
+
+        document.getElementById('calc_salary_base').textContent = formatCurrency(data.base_salary);
+        document.getElementById('calc_overtime_allowance').textContent = formatCurrency(data.overtime_allowance);
+        document.getElementById('calc_absence_deduction').textContent = formatCurrency(data.absence_deduction);
+        document.getElementById('calc_late_deduction').textContent = formatCurrency(data.late_deduction);
+        document.getElementById('calc_early_leave_deduction').textContent = formatCurrency(data.early_leave_deduction);
+        document.getElementById('calc_other_deductions').textContent = formatCurrency(data.other_deductions);
+        document.getElementById('calc_total_deductions').innerHTML = `<strong>${formatCurrency(data.total_deductions)}</strong>`;
+        document.getElementById('calc_net_salary').innerHTML = `<strong>${formatCurrency(data.net_salary)}</strong>`;
+
+        // تم إزالة معلومات بيانات البصمة
+
+        // إضافة ملخص سريع للحساب
+        const summaryInfo = `
+          <div class="alert alert-success mb-3">
+              <i class="fas fa-chart-pie me-2"></i>
+              <strong>{{ _("header.calculation_summary") }}:</strong><br>
+              • {{ _("label.base_salary") }}: ${formatCurrency(data.base_salary)}<br>
+              • {{ _("label.total_additions") }}: ${formatCurrency(data.overtime_allowance)}<br>
+              • {{ _("label.total_deductions") }}: ${formatCurrency(data.total_deductions)}<br>
+              • {{ _("label.net_salary") }}: <strong>${formatCurrency(data.net_salary)}</strong><br>
+              <small class="text-muted">{{ _("label.min_salary_threshold") }}: ${formatCurrency(data.base_salary * 0.4)}</small>
+          </div>
+      `;
+        // تم إزالة معلومات البصمة والأجهزة
+
+        // إضافة الملخص إلى النتائج
+        const resultsDiv = document.getElementById('calculationResults');
+        const existingInfo = resultsDiv.querySelector('.calculation-info');
+        if (existingInfo) {
+            existingInfo.remove();
+        }
+
+        const infoDiv = document.createElement('div');
+        infoDiv.className = 'calculation-info';
+        infoDiv.innerHTML = summaryInfo;
+        resultsDiv.insertBefore(infoDiv, resultsDiv.firstChild);
+
+        document.getElementById('calculationResults').style.display = 'block';
+    }
+
+    // حفظ الراتب المحسوب
+    document.getElementById('saveCalculatedSalary').addEventListener('click', function () {
+        const employeeId = document.getElementById('calc_employee_id').value;
+        const month = document.getElementById('calc_month').value;
+        const year = document.getElementById('calc_year').value;
+
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.action = '/salaries/calculate_automatic';
+
+        const employeeInput = document.createElement('input');
+        employeeInput.type = 'hidden';
+        employeeInput.name = 'employee_id';
+        employeeInput.value = employeeId;
+
+        const monthInput = document.createElement('input');
+        monthInput.type = 'hidden';
+        monthInput.name = 'month';
+        monthInput.value = month;
+
+        const yearInput = document.createElement('input');
+        yearInput.type = 'hidden';
+        yearInput.name = 'year';
+        yearInput.value = year;
+
+        form.appendChild(employeeInput);
+        form.appendChild(monthInput);
+        form.appendChild(yearInput);
+
+        document.body.appendChild(form);
+        form.submit();
+    });
+
+    // دالة تنسيق العملة
+    function formatCurrency(amount) {
+        return new Intl.NumberFormat('ar-EG', {
+            style: 'currency',
+            currency: 'EGP'
+        }).format(amount);
+    }
+</script>
+
+
+{% endblock %}

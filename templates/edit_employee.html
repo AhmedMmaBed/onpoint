@@ -1,0 +1,876 @@
+{% extends "base.html" %}
+{% block title %}{{ _('page.title.edit_employee') }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">تعديل بيانات الموظف</h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <a href="{{ url_for('employee.employees') }}" class="btn btn-outline-secondary">
+            <i class="fas fa-arrow-right me-2"></i>العودة للقائمة
+        </a>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-12">
+        <div class="card">
+            <div class="card-body">
+                <!-- TABS NAV -->
+                <ul class="nav nav-tabs mb-4" id="employeeTabs" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active" id="personal-tab" data-bs-toggle="tab" data-bs-target="#personal" type="button" role="tab">البيانات الشخصية</button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="work-tab" data-bs-toggle="tab" data-bs-target="#work" type="button" role="tab">البيانات الوظيفية</button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="financial-tab" data-bs-toggle="tab" data-bs-target="#financial" type="button" role="tab">البيانات المالية</button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="settings-tab" data-bs-toggle="tab" data-bs-target="#settings" type="button" role="tab">إعدادات الدوام والبصمة</button>
+                    </li>
+
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="dependents-tab" data-bs-toggle="tab" data-bs-target="#dependents" type="button" role="tab">المعالين (الأسرة)</button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="assets-tab" data-bs-toggle="tab" data-bs-target="#assets" type="button" role="tab">العهد (الأصول)</button>
+                    </li>
+
+                </ul>
+
+                <form method="POST" id="editEmployeeForm_Safe"
+
+                    data-leave-start="{{ employee.weekly_leave_start if employee.weekly_leave_start is not none else 5 }}"
+                    data-leave-days="{{ employee.weekly_leave_days if employee.weekly_leave_days is not none else 2 }}"
+                    data-leave-selected="{{ employee.weekly_leave_selected_days if employee.weekly_leave_selected_days is not none else '5,6' }}"
+
+                >
+                    <div class="tab-content" id="employeeTabsContent">
+                        
+                        <!-- TAB: PERSONAL -->
+                        <div class="tab-pane fade show active" id="personal" role="tabpanel">
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">الاسم الكامل <span class="text-danger">*</span></label>
+                                    <input type="text" class="form-control" name="name" value="{{ employee.name }}" required>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">الاسم بالعربية</label>
+                                    <input type="text" class="form-control" name="arabic_name" value="{{ employee.arabic_name or '' }}">
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label">الرقم القومي / الإقامة</label>
+                                    <input type="text" class="form-control" name="national_id" value="{{ employee.national_id or '' }}">
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label">تاريخ الإصدار (الرقم القومي)</label>
+                                    <input type="date" class="form-control" name="national_id_issue_date" value="{{ employee.national_id_issue_date or '' }}">
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label">تاريخ الانتهاء (الرقم القومي)</label>
+                                    <input type="date" class="form-control" name="national_id_expiry_date" value="{{ employee.national_id_expiry_date or '' }}">
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label">مكان الإصدار</label>
+                                    <input type="text" class="form-control" name="national_id_place" value="{{ employee.national_id_place or '' }}">
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label">تاريخ الميلاد</label>
+                                    <input type="date" class="form-control" name="dob" value="{{ employee.dob or '' }}">
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label">مكان الميلاد</label>
+                                    <input type="text" class="form-control" name="pob" value="{{ employee.pob or '' }}">
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label">الجنسية</label>
+                                    <input type="text" class="form-control" name="nationality" value="{{ employee.nationality or '' }}">
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label">الديانة</label>
+                                    <input type="text" class="form-control" name="religion" value="{{ employee.religion or '' }}">
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label">الجنس</label>
+                                    <select class="form-select" name="gender">
+                                        <option value="">اختر...</option>
+                                        <option value="male" {{ 'selected' if employee.gender == 'male' else '' }}>ذكر</option>
+                                        <option value="female" {{ 'selected' if employee.gender == 'female' else '' }}>أنثى</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label">الحالة الاجتماعية</label>
+                                    <select class="form-select" name="marital_status">
+                                        <option value="">اختر...</option>
+                                        <option value="single" {{ 'selected' if employee.marital_status == 'single' else '' }}>أعزب</option>
+                                        <option value="married" {{ 'selected' if employee.marital_status == 'married' else '' }}>متزوج</option>
+                                        <option value="divorced" {{ 'selected' if employee.marital_status == 'divorced' else '' }}>مطلق</option>
+                                        <option value="widowed" {{ 'selected' if employee.marital_status == 'widowed' else '' }}>أرمل</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label">الهاتف الشخصي</label>
+                                    <input type="tel" class="form-control" name="phone" value="{{ employee.phone or '' }}">
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label">الإيميل الشخصي</label>
+                                    <input type="email" class="form-control" name="email" value="{{ employee.email or '' }}">
+                                </div>
+                                <div class="col-md-12 mb-3">
+                                    <label class="form-label">العنوان</label>
+                                    <textarea class="form-control" name="address" rows="2">{{ employee.address or '' }}</textarea>
+                                </div>
+                            </div>
+                            
+                            <hr>
+                            <h5 class="mb-3">الطوارئ والتعليم</h5>
+                            <div class="row">
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label">جهة الاتصال في الطوارئ</label>
+                                    <input type="text" class="form-control" name="emergency_contact_name" value="{{ employee.emergency_contact_name or '' }}">
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label">صلة القرابة</label>
+                                    <input type="text" class="form-control" name="emergency_contact_relation" value="{{ employee.emergency_contact_relation or '' }}">
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label">رقم الطوارئ</label>
+                                    <input type="text" class="form-control" name="emergency_contact_phone" value="{{ employee.emergency_contact_phone or '' }}">
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label">المستوى التعليمي</label>
+                                    <input type="text" class="form-control" name="education_level" value="{{ employee.education_level or '' }}">
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label">الجامعة / المعهد</label>
+                                    <input type="text" class="form-control" name="university" value="{{ employee.university or '' }}">
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label">سنة التخرج</label>
+                                    <input type="number" class="form-control" name="graduation_year" value="{{ employee.graduation_year or '' }}">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- TAB: WORK -->
+                        <div class="tab-pane fade" id="work" role="tabpanel">
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">الرقم الوظيفي <span class="text-danger">*</span></label>
+                                    <input type="text" class="form-control" name="employee_number" id="employee_number" value="{{ employee.employee_number }}" readonly>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">تاريخ التعيين <span class="text-danger">*</span></label>
+                                    <input type="date" class="form-control" name="hire_date" value="{{ employee.hire_date }}" required>
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label">القسم <span class="text-danger">*</span></label>
+                                    <div class="input-group">
+                                <select class="form-select" id="department" name="department" required>
+                                    <option value="">اختر القسم</option>
+                                    {% for dept in departments %}
+                                    <option value="{{ dept.name }}" {% if employee.department == dept.name %}selected{% endif %}>{{ dept.name }}</option>
+                                    {% endfor %}
+                                </select>
+                                <button class="btn btn-outline-secondary" type="button" onclick="addDepartment()"
+                                    data-bs-toggle="tooltip" title="إضافة قسم جديد">
+                                    <i class="fas fa-plus"></i>
+                                </button>
+                            </div>
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label">المنصب <span class="text-danger">*</span></label>
+                                    <div class="input-group">
+                                <select class="form-select" id="position" name="position" required>
+                                    <option value="">اختر المنصب</option>
+                                    {% for pos in positions %}
+                                    <option value="{{ pos.name }}" {% if employee.position == pos.name %}selected{% endif %}>{{ pos.name }}</option>
+                                    {% endfor %}
+                                </select>
+                                <button class="btn btn-outline-secondary" type="button" onclick="addPosition()"
+                                    data-bs-toggle="tooltip" title="إضافة منصب جديد">
+                                    <i class="fas fa-plus"></i>
+                                </button>
+                            </div>
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label">المدير المباشر</label>
+                                    {% set current_manager_val = '' %}
+                                    {% for mgr in managers %}
+                                        {% if employee.manager_id == mgr.id %}
+                                            {% set current_manager_val = mgr.employee_number ~ ' - ' ~ mgr.name %}
+                                        {% endif %}
+                                    {% endfor %}
+                                    <input class="form-control" list="managers_list" id="manager_search" placeholder="ابحث بالاسم أو الرقم (اتركه فارغاً إذا لم يوجد)" value="{{ current_manager_val }}">
+                                    <datalist id="managers_list">
+                                        {% for mgr in managers %}
+                                        <option data-id="{{ mgr.id }}" value="{{ mgr.employee_number }} - {{ mgr.name }}"></option>
+                                        {% endfor %}
+                                    </datalist>
+                                    <input type="hidden" name="manager_id" id="manager_id_hidden" value="{{ employee.manager_id or '' }}">
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label">نوع العقد</label>
+                                    <select class="form-select" name="contract_type">
+                                        <option value="">اختر...</option>
+                                        <option value="full_time" {{ 'selected' if employee.contract_type == 'full_time' else '' }}>دوام كامل</option>
+                                        <option value="part_time" {{ 'selected' if employee.contract_type == 'part_time' else '' }}>دوام جزئي</option>
+                                        <option value="fixed_term" {{ 'selected' if employee.contract_type == 'fixed_term' else '' }}>محدد المدة</option>
+                                        <option value="open_ended" {{ 'selected' if employee.contract_type == 'open_ended' else '' }}>مفتوح المدة</option>
+                                        <option value="freelance" {{ 'selected' if employee.contract_type == 'freelance' else '' }}>عمل حر</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label">حالة الموظف</label>
+                                    <select class="form-select" name="employment_status">
+                                        <option value="">اختر...</option>
+                                        <option value="probation" {{ 'selected' if employee.employment_status == 'probation' else '' }}>فترة تجربة</option>
+                                        <option value="active" {{ 'selected' if employee.employment_status == 'active' else '' }}>نشط</option>
+                                        <option value="suspended" {{ 'selected' if employee.employment_status == 'suspended' else '' }}>موقوف</option>
+                                        <option value="resigned" {{ 'selected' if employee.employment_status == 'resigned' else '' }}>مستقيل</option>
+                                        <option value="terminated" {{ 'selected' if employee.employment_status == 'terminated' else '' }}>منهى خدماته</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label">الدرجة الوظيفية</label>
+                                    <input type="text" class="form-control" name="grade_level" value="{{ employee.grade_level or '' }}">
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label">الفرع</label>
+                                    <input type="text" class="form-control" name="branch_location" value="{{ employee.branch_location or '' }}">
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label">إيميل العمل</label>
+                                    <input type="email" class="form-control" name="work_email" value="{{ employee.work_email or '' }}">
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label">هاتف العمل</label>
+                                    <input type="tel" class="form-control" name="work_phone" value="{{ employee.work_phone or '' }}">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- TAB: FINANCIAL -->
+                        <div class="tab-pane fade" id="financial" role="tabpanel">
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">الراتب الأساسي</label>
+                                    <input type="number" class="form-control" name="salary" step="0.01" min="0" value="{{ employee.salary }}">
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">مركز التكلفة (Cost Center)</label>
+                                    <input type="text" class="form-control" name="cost_center" value="{{ employee.cost_center or '' }}">
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label">اسم البنك</label>
+                                    <input type="text" class="form-control" name="bank_name" value="{{ employee.bank_name or '' }}">
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label">رقم الحساب</label>
+                                    <input type="text" class="form-control" name="bank_account_number" value="{{ employee.bank_account_number or '' }}">
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label">IBAN</label>
+                                    <input type="text" class="form-control" name="bank_iban" value="{{ employee.bank_iban or '' }}">
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">الرقم التأميني (Social Security)</label>
+                                    <input type="text" class="form-control" name="social_security_number" value="{{ employee.social_security_number or '' }}">
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">الرقم الضريبي (Tax ID)</label>
+                                    <input type="text" class="form-control" name="tax_id" value="{{ employee.tax_id or '' }}">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- TAB: SETTINGS -->
+                        <div class="tab-pane fade" id="settings" role="tabpanel">
+                            <h6 class="mb-3"><i class="fas fa-fingerprint me-2"></i>بيانات البصمة</h6>
+                            <div class="row">
+                                <div class="col-md-3 mb-3">
+                                    <label class="form-label">رقم البطاقة</label>
+                                    <input type="text" class="form-control" name="card_number" value="{{ employee.card_number or '' }}">
+                                </div>
+                                <div class="col-md-3 mb-3">
+                                    <label class="form-label">الصلاحية</label>
+                                    <select class="form-select" name="privilege">
+                                        <option value="0" {{ 'selected' if employee.privilege == 0 else '' }}>مستخدم عادي</option>
+                                        <option value="14" {{ 'selected' if employee.privilege == 14 else '' }}>مدير</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-3 mb-3">
+                                    <label class="form-label">كلمة مرور الجهاز</label>
+                                    <input type="text" class="form-control" name="password" value="{{ employee.password or '' }}">
+                                </div>
+                                <div class="col-md-3 mb-3">
+                                    <label class="form-label">رقم المجموعة (Group ID)</label>
+                                    <input type="text" class="form-control" name="group_id" value="{{ employee.group_id or '' }}">
+                                </div>
+                            </div>
+
+                            <div class="row mt-3">
+                                <div class="col-md-12">
+                                    <div class="alert alert-secondary d-flex align-items-center flex-wrap gap-4 justify-content-center">
+                                        <div class="text-center">
+                                            <i class="fas fa-fingerprint fa-2x mb-2 text-primary"></i>
+                                            <div class="fw-bold">البصمات المسجلة</div>
+                                            <div class="fs-5">{{ fingerprints_count }}</div>
+                                        </div>
+                                        <div class="text-center">
+                                            <i class="fas fa-user-circle fa-2x mb-2 {{ 'text-success' if has_face else 'text-muted' }}"></i>
+                                            <div class="fw-bold">بصمة الوجه</div>
+                                            <div class="fs-5">
+                                                {% if has_face %}
+                                                    <span class="badge bg-success">مسجلة</span>
+                                                {% else %}
+                                                    <span class="badge bg-secondary">غير مسجلة</span>
+                                                {% endif %}
+                                            </div>
+                                        </div>
+                                        <div class="text-center">
+                                            <i class="fas fa-camera fa-2x mb-2 {{ 'text-success' if has_photo else 'text-muted' }}"></i>
+                                            <div class="fw-bold">صورة الموظف</div>
+                                            <div class="fs-5">
+                                                {% if has_photo and photo_data %}
+                                                    <img src="data:image/jpeg;base64,{{ photo_data }}" width="40" height="40" class="rounded-circle border object-fit-cover" alt="Photo">
+                                                {% else %}
+                                                    <span class="badge bg-secondary">غير متوفرة</span>
+                                                {% endif %}
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+<!-- إعدادات الإجازة الأسبوعية -->
+                    <hr class="my-4">
+                    <h6 class="mb-3"><i class="fas fa-calendar-week me-2"></i>إعدادات الإجازة الأسبوعية</h6>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="weekly_leave_preset" class="form-label">نوع الإجازة الأسبوعية</label>
+                            <select class="form-select" id="weekly_leave_preset" onchange="updateWeeklyLeaveSettings()">
+                                <option value="custom">مخصص</option>
+                                <option value="friday_saturday" selected>الجمعة والسبت</option>
+                                <option value="friday_only">الجمعة فقط</option>
+                                <option value="saturday_sunday">السبت والأحد</option>
+                                <option value="sunday_monday">الأحد والاثنين</option>
+                                <option value="none">ولا يوم</option>
+                            </select>
+                            <div class="form-text">اختر نوع الإجازة الأسبوعية أو استخدم الإعدادات المخصصة</div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="weekly_leave_days" class="form-label">تفاصيل الإجازة الأسبوعية</label>
+                            <input type="hidden" id="weekly_leave_days" name="weekly_leave_days" value="2">
+                            <div class="alert alert-info py-2" id="weekly_leave_details">
+                                <i class="fas fa-calendar-week me-2"></i>
+                                <span id="leave_details_text">الجمعة والسبت (يومان)</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-12 mb-3">
+                            <label class="form-label">أيام الإجازة الأسبوعية</label>
+                            <div class="row g-2" id="weekly_leave_checkboxes">
+                                <div class="col-md-3 col-6">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" value="0" id="leave_sunday"
+                                            name="weekly_leave_days_checkboxes">
+                                        <label class="form-check-label" for="leave_sunday">
+                                            <i class="fas fa-sun me-1"></i>الأحد
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="col-md-3 col-6">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" value="1" id="leave_monday"
+                                            name="weekly_leave_days_checkboxes">
+                                        <label class="form-check-label" for="leave_monday">
+                                            <i class="fas fa-calendar-day me-1"></i>الاثنين
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="col-md-3 col-6">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" value="2" id="leave_tuesday"
+                                            name="weekly_leave_days_checkboxes">
+                                        <label class="form-check-label" for="leave_tuesday">
+                                            <i class="fas fa-calendar-day me-1"></i>الثلاثاء
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="col-md-3 col-6">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" value="3" id="leave_wednesday"
+                                            name="weekly_leave_days_checkboxes">
+                                        <label class="form-check-label" for="leave_wednesday">
+                                            <i class="fas fa-calendar-day me-1"></i>الأربعاء
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="col-md-3 col-6">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" value="4" id="leave_thursday"
+                                            name="weekly_leave_days_checkboxes">
+                                        <label class="form-check-label" for="leave_thursday">
+                                            <i class="fas fa-calendar-day me-1"></i>الخميس
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="col-md-3 col-6">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" value="5" id="leave_friday"
+                                            name="weekly_leave_days_checkboxes" checked>
+                                        <label class="form-check-label" for="leave_friday">
+                                            <i class="fas fa-mosque me-1"></i>الجمعة
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="col-md-3 col-6">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" value="6" id="leave_saturday"
+                                            name="weekly_leave_days_checkboxes" checked>
+                                        <label class="form-check-label" for="leave_saturday">
+                                            <i class="fas fa-calendar-day me-1"></i>السبت
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="form-text">اختر أيام الإجازة الأسبوعية المطلوبة</div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="weekly_leave_start" class="form-label">بداية الإجازة الأسبوعية</label>
+                            <select class="form-select" id="weekly_leave_start" name="weekly_leave_start">
+                                <option value="0">الأحد</option>
+                                <option value="1">الاثنين</option>
+                                <option value="2">الثلاثاء</option>
+                                <option value="3">الأربعاء</option>
+                                <option value="4">الخميس</option>
+                                <option value="5" selected>الجمعة</option>
+                                <option value="6">السبت</option>
+                            </select>
+                            <div class="form-text">يتم تحديثه تلقائياً حسب الأيام المختارة</div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label for="previous_leave_balance" class="form-label">رصيد الإجازات السابق</label>
+                            <input type="number" class="form-control" id="previous_leave_balance"
+                                name="previous_leave_balance" step="0.5" min="0" value="0" placeholder="0">
+                            <div class="form-text">عدد أيام الإجازة المتراكمة من العمل السابق</div>
+                        </div>
+                    </div>
+
+                    
+                            
+                            <hr class="my-4">
+                            <h6 class="mb-3"><i class="fas fa-clock me-2"></i>إعدادات الدوام</h6>
+                            <div class="row">
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label">نوع الشفت <span class="text-danger">*</span></label>
+                                    <select class="form-select" name="shift_type" id="shift_type" required>
+                                        {% for shift in shift_types %}
+                                        <option value="{{ shift.name }}" {{ 'selected' if shift.name == (employee.shift_type or 'صباحي') else '' }}>{{ shift.name }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label">رصيد الإجازات السابق</label>
+                                    <input type="number" class="form-control" name="previous_leave_balance" value="{{ employee.previous_leave_balance or 0 }}">
+                                </div>
+
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label">حالة الحساب</label>
+                                    <div class="form-check form-switch pt-2">
+                                        <input class="form-check-input" type="checkbox" name="is_active" value="1" {% if employee.is_active != 0 %}checked{% endif %}>
+                                        <label class="form-check-label fw-bold">نشط</label>
+                                    </div>
+                                </div>
+
+                            </div>
+                        </div>
+
+
+                        <!-- TAB: DEPENDENTS -->
+                        <div class="tab-pane fade" id="dependents" role="tabpanel">
+                            <div class="d-flex justify-content-between mb-3">
+                                <h5>المعالين (الأسرة)</h5>
+                                <button type="button" class="btn btn-sm btn-primary" onclick="addDependent()"><i class="fas fa-plus"></i> إضافة معال</button>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table table-bordered" id="dependentsTable">
+                                    <thead>
+                                        <tr>
+                                            <th>الاسم</th>
+                                            <th>صلة القرابة</th>
+                                            <th>تاريخ الميلاد</th>
+                                            <th>الجنس</th>
+                                            <th>إجراءات</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr><td colspan="5" class="text-center">جاري التحميل...</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- TAB: ASSETS -->
+                        <div class="tab-pane fade" id="assets" role="tabpanel">
+                            <div class="d-flex justify-content-between mb-3">
+                                <h5>العهد المودعة (الأصول)</h5>
+                                <button type="button" class="btn btn-sm btn-primary" onclick="addAsset()"><i class="fas fa-plus"></i> إضافة عهدة</button>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table table-bordered" id="assetsTable">
+                                    <thead>
+                                        <tr>
+                                            <th>اسم العهدة</th>
+                                            <th>الكود/السيريال</th>
+                                            <th>تاريخ التسليم</th>
+                                            <th>تاريخ الاسترجاع</th>
+                                            <th>الحالة</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr><td colspan="5" class="text-center">جاري التحميل...</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                    </div> <!-- End Tab Content -->
+                    
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end mt-4">
+                        <button type="submit" class="btn btn-success"><i class="fas fa-save me-2"></i>حفظ البيانات</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const searchInput = document.getElementById('manager_search');
+        const hiddenInput = document.getElementById('manager_id_hidden');
+        const datalist = document.getElementById('managers_list');
+
+        searchInput.addEventListener('input', function() {
+            const val = this.value;
+            let foundId = '';
+            
+            for (let option of datalist.options) {
+                if (option.value === val) {
+                    foundId = option.getAttribute('data-id');
+                    break;
+                }
+            }
+            // If empty, clear hidden input
+            if (val.trim() === '') {
+                hiddenInput.value = '';
+            } else if (foundId) {
+                hiddenInput.value = foundId;
+            }
+        });
+    });
+</script>
+<script>
+    // Dependents & Assets JS
+    const employeeId = {{ employee.id }};
+
+    function loadDependents() {
+        fetch(`/api/employees/dependents?employee_id=${employeeId}`)
+            .then(res => res.json())
+            .then(data => {
+                const tbody = document.querySelector('#dependentsTable tbody');
+                tbody.innerHTML = '';
+                if(data.data.length === 0) tbody.innerHTML = '<tr><td colspan="5" class="text-center">لا يوجد معالين مضافين</td></tr>';
+                data.data.forEach(d => {
+                    tbody.innerHTML += `<tr>
+                        <td>${d.name}</td>
+                        <td>${d.relation}</td>
+                        <td>${d.dob || '-'}</td>
+                        <td>${d.gender === 'male' ? 'ذكر' : (d.gender === 'female' ? 'أنثى' : '-')}</td>
+                        <td>
+                            <button type="button" class="btn btn-sm btn-danger" onclick="deleteDependent(${d.id})"><i class="fas fa-trash"></i></button>
+                        </td>
+                    </tr>`;
+                });
+            });
+    }
+
+    function deleteDependent(id) {
+        if(confirm('هل أنت متأكد من الحذف؟')) {
+            fetch(`/api/employees/dependents/${id}`, {method:'DELETE'}).then(()=>loadDependents());
+        }
+    }
+
+    function addDependent() {
+        const name = prompt('اسم المعال:');
+        if(!name) return;
+        const relation = prompt('صلة القرابة (مثال: زوجة، ابن):');
+        if(!relation) return;
+        fetch('/api/employees/dependents', {
+            method: 'POST', headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({employee_id: employeeId, name: name, relation: relation})
+        }).then(()=>loadDependents());
+    }
+
+    function loadAssets() {
+        fetch(`/api/employees/assets?employee_id=${employeeId}`)
+            .then(res => res.json())
+            .then(data => {
+                const tbody = document.querySelector('#assetsTable tbody');
+                tbody.innerHTML = '';
+                if(data.data.length === 0) tbody.innerHTML = '<tr><td colspan="5" class="text-center">لا توجد عهد مضافة</td></tr>';
+                data.data.forEach(a => {
+                    tbody.innerHTML += `<tr>
+                        <td>${a.asset_name}</td>
+                        <td>${a.asset_code || '-'}</td>
+                        <td>${a.issue_date || '-'}</td>
+                        <td>${a.return_date || '-'}</td>
+                        <td><span class="badge bg-info">${a.status}</span></td>
+                    </tr>`;
+                });
+            });
+    }
+
+    function addAsset() {
+        const name = prompt('اسم العهدة (مثال: لابتوب، سيارة):');
+        if(!name) return;
+        const code = prompt('الكود أو السيريال (اختياري):');
+        fetch('/api/employees/assets', {
+            method: 'POST', headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({employee_id: employeeId, asset_name: name, asset_code: code})
+        }).then(()=>loadAssets());
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        loadDependents();
+        loadAssets();
+    });
+
+
+    // إضافة قسم جديد
+    function addDepartment() {
+        Swal.fire({
+            title: 'إضافة قسم جديد',
+            input: 'text',
+            inputLabel: 'اسم القسم',
+            inputPlaceholder: 'أدخل اسم القسم الجديد',
+            showCancelButton: true,
+            confirmButtonText: 'إضافة',
+            cancelButtonText: 'إلغاء',
+            showLoaderOnConfirm: true,
+            preConfirm: (name) => {
+                if (!name) {
+                    Swal.showValidationMessage('الاسم مطلوب');
+                    return false;
+                }
+                return fetch('/api/departments/add', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name: name })
+                })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (!data.success) {
+                            throw new Error(data.message || 'فشل إضافة القسم');
+                        }
+                        return { name: name, message: data.message };
+                    })
+                    .catch(error => {
+                        Swal.showValidationMessage(`خطأ: ${error.message}`);
+                    });
+            },
+            allowOutsideClick: () => !Swal.isLoading()
+        }).then((result) => {
+            if (result.isConfirmed) {
+                const select = document.getElementById('department');
+                const option = document.createElement('option');
+                option.value = result.value.name;
+                option.textContent = result.value.name;
+                option.selected = true;
+                select.appendChild(option);
+                sortSelectOptions(select);
+                Swal.fire({
+                    title: 'تمت الإضافة!',
+                    text: result.value.message,
+                    icon: 'success',
+                    timer: 2000,
+                    showConfirmButton: false
+                });
+            }
+        });
+    }
+
+    // إضافة منصب جديد
+    function addPosition() {
+        Swal.fire({
+            title: 'إضافة منصب جديد',
+            input: 'text',
+            inputLabel: 'اسم المنصب',
+            inputPlaceholder: 'أدخل اسم المنصب الجديد',
+            showCancelButton: true,
+            confirmButtonText: 'إضافة',
+            cancelButtonText: 'إلغاء',
+            showLoaderOnConfirm: true,
+            preConfirm: (name) => {
+                if (!name) {
+                    Swal.showValidationMessage('الاسم مطلوب');
+                    return false;
+                }
+                return fetch('/api/positions/add', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name: name })
+                })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (!data.success) {
+                            throw new Error(data.message || 'فشل إضافة المنصب');
+                        }
+                        return { name: name, message: data.message };
+                    })
+                    .catch(error => {
+                        Swal.showValidationMessage(`خطأ: ${error.message}`);
+                    });
+            },
+            allowOutsideClick: () => !Swal.isLoading()
+        }).then((result) => {
+            if (result.isConfirmed) {
+                const select = document.getElementById('position');
+                const option = document.createElement('option');
+                option.value = result.value.name;
+                option.textContent = result.value.name;
+                option.selected = true;
+                select.appendChild(option);
+                sortSelectOptions(select);
+                Swal.fire({
+                    title: 'تمت الإضافة!',
+                    text: result.value.message,
+                    icon: 'success',
+                    timer: 2000,
+                    showConfirmButton: false
+                });
+            }
+        });
+    }
+
+    // دالة مساعدة لترتيب الخيارات
+    function sortSelectOptions(select) {
+        const options = Array.from(select.options);
+        const header = options[0];
+        const others = options.slice(1);
+        others.sort((a, b) => a.text.localeCompare(b.text, 'ar'));
+        select.innerHTML = '';
+        select.appendChild(header);
+        others.forEach(opt => select.appendChild(opt));
+        if (select.value) { select.value = select.value; }
+    }
+
+    // تحديث إعدادات الإجازة الأسبوعية
+    function updateWeeklyLeaveSettings() {
+        const preset = document.getElementById('weekly_leave_preset').value;
+        const daysInput = document.getElementById('weekly_leave_days');
+        const startSelect = document.getElementById('weekly_leave_start');
+        const detailsText = document.getElementById('leave_details_text');
+
+        // إلغاء تحديد جميع الـ checkboxes أولاً
+        const checkboxes = document.querySelectorAll('input[name="weekly_leave_days_checkboxes"]');
+        checkboxes.forEach(checkbox => checkbox.checked = false);
+
+        switch (preset) {
+            case 'friday_saturday':
+                daysInput.value = '2';
+                startSelect.value = '5'; // الجمعة
+                detailsText.textContent = 'الجمعة والسبت (يومان)';
+                document.getElementById('leave_friday').checked = true;
+                document.getElementById('leave_saturday').checked = true;
+                break;
+            case 'friday_only':
+                daysInput.value = '1';
+                startSelect.value = '5'; // الجمعة
+                detailsText.textContent = 'الجمعة فقط (يوم واحد)';
+                document.getElementById('leave_friday').checked = true;
+                break;
+            case 'saturday_sunday':
+                daysInput.value = '2';
+                startSelect.value = '6'; // السبت
+                detailsText.textContent = 'السبت والأحد (يومان)';
+                document.getElementById('leave_saturday').checked = true;
+                document.getElementById('leave_sunday').checked = true;
+                break;
+            case 'sunday_monday':
+                daysInput.value = '2';
+                startSelect.value = '0'; // الأحد
+                detailsText.textContent = 'الأحد والاثنين (يومان)';
+                document.getElementById('leave_sunday').checked = true;
+                document.getElementById('leave_monday').checked = true;
+                break;
+            case 'none':
+                daysInput.value = '0';
+                startSelect.value = '5'; // الجمعة (افتراضي)
+                detailsText.textContent = 'لا توجد إجازة أسبوعية (0 أيام)';
+                break;
+            case 'custom':
+                // في حالة المخصص، لا نغير أي شيء - المستخدم يختار من الـ checkboxes
+                updateFromCheckboxes();
+                return;
+        }
+
+        // تحديث عدد الأيام بناءً على الـ checkboxes المحددة
+        updateFromCheckboxes();
+    }
+
+    // تحديث الإعدادات من الـ checkboxes
+    function updateFromCheckboxes() {
+        const checkboxes = document.querySelectorAll('input[name="weekly_leave_days_checkboxes"]:checked');
+        const daysInput = document.getElementById('weekly_leave_days');
+        const startSelect = document.getElementById('weekly_leave_start');
+        const detailsText = document.getElementById('leave_details_text');
+
+        const selectedDays = Array.from(checkboxes).map(cb => parseInt(cb.value)).sort();
+        const daysCount = selectedDays.length;
+
+        daysInput.value = daysCount;
+
+        if (daysCount > 0) {
+            startSelect.value = selectedDays[0];
+
+            const dayNames = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+            const selectedDayNames = selectedDays.map(day => dayNames[day]);
+
+            if (daysCount === 1) {
+                detailsText.textContent = `${selectedDayNames[0]} فقط (يوم واحد)`;
+            } else {
+                detailsText.textContent = `${selectedDayNames.join(' و ')} (${daysCount} أيام)`;
+            }
+        } else {
+            startSelect.value = '5';
+            detailsText.textContent = 'لا توجد إجازة أسبوعية (0 أيام)';
+        }
+    }
+
+    // إضافة مستمعي الأحداث للـ checkboxes
+    document.addEventListener('DOMContentLoaded', function () {
+        const checkboxes = document.querySelectorAll('input[name="weekly_leave_days_checkboxes"]');
+        checkboxes.forEach(checkbox => {
+            checkbox.addEventListener('change', function () {
+                // تغيير الـ preset إلى مخصص عند تغيير أي checkbox
+                document.getElementById('weekly_leave_preset').value = 'custom';
+                updateFromCheckboxes();
+            });
+        });
+
+        // تحديث الإعدادات الأولية
+        updateFromCheckboxes();
+    });
+
+    
+</script>
+{% endblock %}

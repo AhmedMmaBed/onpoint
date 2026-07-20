@@ -1,0 +1,243 @@
+{% extends "base.html" %}
+
+{% block title %}تقرير الشذوذات - {{ employee.name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h4 class="card-title">
+                                <i class="fas fa-exclamation-triangle me-2"></i>
+                                تقرير الشذوذات في الراتب
+                            </h4>
+                            <p class="text-muted mb-0">
+                                الموظف: {{ employee.name }} ({{ employee.employee_number }})
+                                <br>
+                                الشهر: {{ month }}/{{ year }}
+                            </p>
+                        </div>
+                        <div>
+                            <a href="{{ url_for('report.salary_reports') }}" class="btn btn-secondary">
+                                <i class="fas fa-arrow-left me-2"></i>
+                                العودة لتقارير الرواتب
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-body">
+                    {% if anomalies %}
+                        <div class="alert alert-warning">
+                            <i class="fas fa-exclamation-triangle me-2"></i>
+                            تم العثور على {{ anomalies|length }} شذوذ في بيانات الراتب
+                        </div>
+                        
+                        <div class="table-responsive">
+                            <table class="table table-striped table-hover">
+                                <thead class="table-dark">
+                                    <tr>
+                                        <th>التاريخ</th>
+                                        <th>نوع الشذوذ</th>
+                                        <th>الرسالة</th>
+                                        <th>مستوى الخطورة</th>
+                                        <th>الإجراءات</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for anomaly in anomalies %}
+                                    <tr>
+                                        <td>
+                                            {% if anomaly.date %}
+                                                {{ anomaly.date }}
+                                            {% else %}
+                                                <span class="text-muted">غير محدد</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            {% if anomaly.type == 'incomplete_punches' %}
+                                                <span class="badge bg-warning">
+                                                    <i class="fas fa-clock me-1"></i>
+                                                    بصمات ناقصة
+                                                </span>
+                                            {% elif anomaly.type == 'leave_attendance_conflict' %}
+                                                <span class="badge bg-danger">
+                                                    <i class="fas fa-exclamation-circle me-1"></i>
+                                                    تضارب إجازة وحضور
+                                                </span>
+                                            {% elif anomaly.type == 'extreme_work_hours' %}
+                                                <span class="badge bg-info">
+                                                    <i class="fas fa-hourglass-half me-1"></i>
+                                                    ساعات عمل غير منطقية
+                                                </span>
+                                            {% else %}
+                                                <span class="badge bg-secondary">
+                                                    <i class="fas fa-question-circle me-1"></i>
+                                                    {{ anomaly.type }}
+                                                </span>
+                                            {% endif %}
+                                        </td>
+                                        <td>{{ anomaly.message }}</td>
+                                        <td>
+                                            {% if anomaly.severity == 'error' %}
+                                                <span class="badge bg-danger">خطأ</span>
+                                            {% elif anomaly.severity == 'warning' %}
+                                                <span class="badge bg-warning">تحذير</span>
+                                            {% else %}
+                                                <span class="badge bg-info">معلومات</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            <button class="btn btn-sm btn-outline-primary" 
+                                                    onclick="markAsResolved({{ anomaly.id }})"
+                                                    title="تحديد كحل">
+                                                <i class="fas fa-check"></i>
+                                            </button>
+                                            <button class="btn btn-sm btn-outline-info" 
+                                                    onclick="viewDetails('{{ anomaly.type }}', '{{ anomaly.date }}')"
+                                                    title="عرض التفاصيل">
+                                                <i class="fas fa-eye"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <!-- إحصائيات الشذوذات -->
+                        <div class="row mt-4">
+                            <div class="col-md-3">
+                                <div class="card bg-warning text-white">
+                                    <div class="card-body text-center">
+                                        <h5>{{ anomalies|selectattr('type', 'equalto', 'incomplete_punches')|list|length }}</h5>
+                                        <p class="mb-0">بصمات ناقصة</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="card bg-danger text-white">
+                                    <div class="card-body text-center">
+                                        <h5>{{ anomalies|selectattr('type', 'equalto', 'leave_attendance_conflict')|list|length }}</h5>
+                                        <p class="mb-0">تضارب إجازة وحضور</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="card bg-info text-white">
+                                    <div class="card-body text-center">
+                                        <h5>{{ anomalies|selectattr('type', 'equalto', 'extreme_work_hours')|list|length }}</h5>
+                                        <p class="mb-0">ساعات عمل غير منطقية</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="card bg-success text-white">
+                                    <div class="card-body text-center">
+                                        <h5>{{ anomalies|selectattr('severity', 'equalto', 'error')|list|length }}</h5>
+                                        <p class="mb-0">أخطاء حرجة</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                    {% else %}
+                        <div class="text-center py-5">
+                            <i class="fas fa-check-circle text-success" style="font-size: 4rem;"></i>
+                            <h4 class="mt-3 text-success">لا توجد شذوذات</h4>
+                            <p class="text-muted">جميع بيانات الراتب تبدو صحيحة ومنطقية</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal لعرض التفاصيل -->
+<div class="modal fade" id="detailsModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">تفاصيل الشذوذ</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="detailsModalBody">
+                <!-- سيتم ملؤها بواسطة JavaScript -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إغلاق</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function markAsResolved(anomalyId) {
+    if (confirm('هل أنت متأكد من تحديد هذا الشذوذ كحل؟')) {
+        // هنا يمكن إضافة API call لتحديث حالة الشذوذ
+        alert('تم تحديد الشذوذ كحل بنجاح');
+        location.reload();
+    }
+}
+
+function viewDetails(type, date) {
+    const modal = new bootstrap.Modal(document.getElementById('detailsModal'));
+    const modalBody = document.getElementById('detailsModalBody');
+    
+    let content = '';
+    
+    switch(type) {
+        case 'incomplete_punches':
+            content = `
+                <div class="alert alert-warning">
+                    <h6><i class="fas fa-clock me-2"></i>بصمات ناقصة في ${date}</h6>
+                    <p>هذا اليوم يحتوي على بصمة واحدة فقط بدلاً من بصمتين (دخول وخروج).</p>
+                    <ul>
+                        <li>تحقق من وجود مشكلة في جهاز البصمة</li>
+                        <li>راجع مع الموظف سبب عدم البصمة</li>
+                        <li>أضف البصمة المفقودة يدوياً إذا لزم الأمر</li>
+                    </ul>
+                </div>
+            `;
+            break;
+            
+        case 'leave_attendance_conflict':
+            content = `
+                <div class="alert alert-danger">
+                    <h6><i class="fas fa-exclamation-circle me-2"></i>تضارب إجازة وحضور في ${date}</h6>
+                    <p>هناك إجازة معتمدة في نفس اليوم الذي تم فيه تسجيل حضور.</p>
+                    <ul>
+                        <li>تحقق من صحة تاريخ الإجازة</li>
+                        <li>راجع مع الموظف إذا كان قد حضر أثناء الإجازة</li>
+                        <li>حدد ما إذا كانت الإجازة جزئية أم كاملة</li>
+                    </ul>
+                </div>
+            `;
+            break;
+            
+        case 'extreme_work_hours':
+            content = `
+                <div class="alert alert-info">
+                    <h6><i class="fas fa-hourglass-half me-2"></i>ساعات عمل غير منطقية في ${date}</h6>
+                    <p>عدد ساعات العمل المسجلة غير منطقي (أقل من ساعة أو أكثر من 16 ساعة).</p>
+                    <ul>
+                        <li>تحقق من صحة أوقات البصمة</li>
+                        <li>راجع مع الموظف إذا كان قد عمل ساعات إضافية</li>
+                        <li>تحقق من وجود خطأ في جهاز البصمة</li>
+                    </ul>
+                </div>
+            `;
+            break;
+            
+        default:
+            content = '<p>لا توجد تفاصيل متاحة لهذا النوع من الشذوذ.</p>';
+    }
+    
+    modalBody.innerHTML = content;
+    modal.show();
+}
+</script>
+{% endblock %}

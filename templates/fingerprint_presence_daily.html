@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+
+{% block title %}تقرير بصمة التواجد اليومي{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">تقرير بصمة التواجد اليومي</h1>
+</div>
+
+<div class="card mb-4">
+    <div class="card-body">
+        <form class="row g-3 align-items-end" method="GET">
+            <div class="col-md-4">
+                <label class="form-label">التاريخ</label>
+                <input type="date" class="form-control" name="date" value="{{ target_date }}">
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary w-100">عرض</button>
+            </div>
+            <div class="col-md-2">
+                <button type="button" class="btn btn-success w-100" onclick="window.print()">طباعة</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-striped table-hover">
+                <thead class="table-dark">
+                    <tr>
+                        <th>الرقم الوظيفي</th>
+                        <th>الموظف</th>
+                        <th>القسم</th>
+                        <th>الشفت</th>
+                        <th>فترة التواجد</th>
+                        <th>وقت البصمة</th>
+                        <th>الحالة</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in report %}
+                    <tr>
+                        <td>{{ row.employee_number }}</td>
+                        <td>{{ row.name }}</td>
+                        <td>{{ row.department }}</td>
+                        <td>{{ row.shift_name }}</td>
+                        <td dir="ltr" class="text-end">{{ row.presence_start }} - {{ row.presence_end }}</td>
+                        <td dir="ltr" class="text-end">{{ row.presence_time }}</td>
+                        <td>
+                            {% if row.status == 'تواجد' %}
+                            <span class="badge bg-success">تواجد</span>
+                            {% elif row.status == 'غائب' %}
+                            <span class="badge bg-danger">غائب</span>
+                            {% else %}
+                            <span class="badge bg-secondary text-white">{{ row.status }}</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="7" class="text-center">لا توجد بيانات</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

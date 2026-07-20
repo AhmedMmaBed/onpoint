@@ -1,0 +1,238 @@
+{% extends "base.html" %}
+
+{% block title %}{{ _('page.title.salary_settings') }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-cog me-2"></i>
+                        {{ _('header.salary_and_allowance_settings') }}
+                    </h5>
+                </div>
+
+                <div class="card-body">
+                    <form method="POST" action="{{ url_for('salary.salary_settings_v2_route') }}">
+                        <!-- إعدادات البدلات -->
+                        <div class="row mb-4">
+                            <div class="col-12">
+                                <h6 class="text-primary mb-3">
+                                    <i class="fas fa-plus-circle me-2"></i>
+                                    {{ _('header.allowance_settings') }}
+                                </h6>
+                            </div>
+
+                            <div class="col-md-4">
+                                <label for="early_arrival_bonus" class="form-label">{{ _('label.early_arrival_bonus') }}
+                                    ({{
+                                    currency_symbol }})</label>
+                                <input type="number" class="form-control" id="early_arrival_bonus"
+                                    name="early_arrival_bonus" value="{{ settings.get('early_arrival_bonus', 2.5) }}"
+                                    step="0.01" min="0">
+                                <small class="form-text text-muted">{{ _('help.early_arrival_bonus') }}</small>
+                            </div>
+
+                            <div class="col-md-4">
+                                <label for="late_departure_bonus" class="form-label">{{ _('label.late_departure_bonus')
+                                    }} ({{
+                                    currency_symbol }})</label>
+                                <input type="number" class="form-control" id="late_departure_bonus"
+                                    name="late_departure_bonus" value="{{ settings.get('late_departure_bonus', 30) }}"
+                                    step="0.01" min="0">
+                                <small class="form-text text-muted">{{ _('help.late_departure_bonus') }}</small>
+                            </div>
+
+                            <div class="col-md-4">
+                                <label for="overtime_hour_rate" class="form-label">{{ _('label.overtime_hour_rate') }}
+                                    ({{
+                                    currency_symbol }})</label>
+                                <input type="number" class="form-control" id="overtime_hour_rate"
+                                    name="overtime_hour_rate" value="{{ settings.get('overtime_hour_rate', 25) }}"
+                                    step="0.01" min="0">
+                                <small class="form-text text-muted">{{ _('help.overtime_hour_rate') }}</small>
+                            </div>
+                        </div>
+
+                        <!-- إعدادات الخصومات -->
+                        <div class="row mb-4">
+                            <div class="col-12">
+                                <h6 class="text-danger mb-3">
+                                    <i class="fas fa-minus-circle me-2"></i>
+                                    {{ _('header.deduction_settings') }}
+                                </h6>
+                            </div>
+
+                            <div class="col-md-6">
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" id="deduct_late_arrival"
+                                        name="deduct_late_arrival" {% if settings.get('deduct_late_arrival', 'false'
+                                        )=='true' %}checked{% endif %}>
+                                    <label class="form-check-label" for="deduct_late_arrival">
+                                        {{ _('label.deduct_late_arrival') }}
+                                    </label>
+                                    <small class="form-text text-muted d-block">{{ _('help.deduct_late_arrival')
+                                        }}</small>
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" id="deduct_early_leave"
+                                        name="deduct_early_leave" {% if settings.get('deduct_early_leave', 'false'
+                                        )=='true' %}checked{% endif %}>
+                                    <label class="form-check-label" for="deduct_early_leave">
+                                        {{ _('label.deduct_early_leave') }}
+                                    </label>
+                                    <small class="form-text text-muted d-block">{{ _('help.deduct_early_leave')
+                                        }}</small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- إعدادات الإجازات الأساسية -->
+                        <div class="row mb-4">
+                            <div class="col-12">
+                                <h6 class="text-warning mb-3">
+                                    <i class="fas fa-calendar-check me-2"></i>
+                                    {{ _('header.basic_leave_settings') }}
+                                </h6>
+                                <small class="text-muted d-block mb-3">{{ _('help.basic_leave_settings') }}</small>
+                            </div>
+
+                            <div class="col-md-6">
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" id="annual_leave_paid"
+                                        name="annual_leave_paid" {% if settings.get('annual_leave_paid', 'true'
+                                        )=='true' %}checked{% endif %}>
+                                    <label class="form-check-label" for="annual_leave_paid">
+                                        {{ _('label.annual_leave_paid') }}
+                                    </label>
+                                    <small class="form-text text-muted d-block">{{ _('help.annual_leave_paid')
+                                        }}</small>
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" id="sick_leave_paid"
+                                        name="sick_leave_paid" {% if settings.get('sick_leave_paid', 'true' )=='true'
+                                        %}checked{% endif %}>
+                                    <label class="form-check-label" for="sick_leave_paid">
+                                        {{ _('label.sick_leave_paid') }}
+                                    </label>
+                                    <small class="form-text text-muted d-block">{{ _('help.sick_leave_paid') }}</small>
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" id="emergency_leave_paid"
+                                        name="emergency_leave_paid" {% if settings.get('emergency_leave_paid', 'false'
+                                        )=='true' %}checked{% endif %}>
+                                    <label class="form-check-label" for="emergency_leave_paid">
+                                        {{ _('label.emergency_leave_paid') }}
+                                    </label>
+                                    <small class="form-text text-muted d-block">{{ _('help.emergency_leave_paid')
+                                        }}</small>
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" id="other_leave_paid"
+                                        name="other_leave_paid" {% if settings.get('other_leave_paid', 'false' )=='true'
+                                        %}checked{% endif %}>
+                                    <label class="form-check-label" for="other_leave_paid">
+                                        {{ _('label.other_leave_paid') }}
+                                    </label>
+                                    <small class="form-text text-muted d-block">{{ _('help.other_leave_paid') }}</small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- إعدادات الإجازة الأسبوعية -->
+                        <div class="row mb-4">
+                            <div class="col-12">
+                                <h6 class="text-info mb-3">
+                                    <i class="fas fa-calendar-week me-2"></i>
+                                    {{ _('header.weekly_leave_settings') }}
+                                </h6>
+                                <small class="text-muted d-block mb-3">{{ _('help.weekly_leave_settings') }}</small>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label for="default_weekly_leave_days" class="form-label">{{
+                                    _('label.default_weekly_leave_days') }}</label>
+                                <select class="form-select" id="default_weekly_leave_days"
+                                    name="default_weekly_leave_days">
+                                    <option value="0" {% if settings.get('default_weekly_leave_days', '2' )=='0'
+                                        %}selected{% endif %}>{{ _('option.zero_days') }}</option>
+                                    <option value="1" {% if settings.get('default_weekly_leave_days', '2' )=='1'
+                                        %}selected{% endif %}>{{ _('option.one_day') }}</option>
+                                    <option value="2" {% if settings.get('default_weekly_leave_days', '2' )=='2'
+                                        %}selected{% endif %}>{{ _('option.two_days') }}</option>
+                                    <option value="3" {% if settings.get('default_weekly_leave_days', '2' )=='3'
+                                        %}selected{% endif %}>{{ _('option.three_days') }}</option>
+                                </select>
+                                <small class="form-text text-muted">{{ _('help.default_weekly_leave_days') }}</small>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label for="default_weekly_leave_start" class="form-label">{{
+                                    _('label.default_weekly_leave_start') }}</label>
+                                <select class="form-select" id="default_weekly_leave_start"
+                                    name="default_weekly_leave_start">
+                                    <option value="5" {% if settings.get('default_weekly_leave_start', '5' )=='5'
+                                        %}selected{% endif %}>{{ _('day.fri') }}</option>
+                                    <option value="6" {% if settings.get('default_weekly_leave_start', '5' )=='6'
+                                        %}selected{% endif %}>{{ _('day.sat') }}</option>
+                                    <option value="0" {% if settings.get('default_weekly_leave_start', '5' )=='0'
+                                        %}selected{% endif %}>{{ _('day.sun') }}</option>
+                                    <option value="1" {% if settings.get('default_weekly_leave_start', '5' )=='1'
+                                        %}selected{% endif %}>{{ _('day.mon') }}</option>
+                                    <option value="2" {% if settings.get('default_weekly_leave_start', '5' )=='2'
+                                        %}selected{% endif %}>{{ _('day.tue') }}</option>
+                                    <option value="3" {% if settings.get('default_weekly_leave_start', '5' )=='3'
+                                        %}selected{% endif %}>{{ _('day.wed') }}</option>
+                                    <option value="4" {% if settings.get('default_weekly_leave_start', '5' )=='4'
+                                        %}selected{% endif %}>{{ _('day.thu') }}</option>
+                                </select>
+                                <small class="form-text text-muted">{{ _('help.default_weekly_leave_start') }}</small>
+                            </div>
+                        </div>
+
+                        <!-- ملاحظة إعدادات العملة -->
+                        <div class="row mb-4">
+                            <div class="col-12">
+                                <div class="alert alert-info">
+                                    <i class="fas fa-info-circle me-2"></i>
+                                    <strong>{{ _('note.title') }}:</strong> {{ _('note.currency_settings_moved') }}
+                                    <a href="{{ url_for('main.settings') }}" class="alert-link">{{
+                                        _('link.general_settings') }}</a>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- أزرار الحفظ -->
+                        <div class="row">
+                            <div class="col-12">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fas fa-save me-2"></i>
+                                    {{ _('btn.save_settings') }}
+                                </button>
+                                <a href="{{ url_for('report.salary_reports') }}" class="btn btn-secondary">
+                                    <i class="fas fa-arrow-left me-2"></i>
+                                    {{ _('btn.back_to_salary_reports') }}
+                                </a>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

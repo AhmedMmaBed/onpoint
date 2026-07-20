@@ -1,0 +1,268 @@
+{% extends "base.html" %}
+
+{% block title %}{{ _('page.title.structure') }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">{{ _('page.header.structure') }}</h1>
+</div>
+
+<div class="row">
+    <!-- الأقسام -->
+    <div class="col-md-6 mb-4">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="fas fa-building me-2"></i>{{ _('header.departments') }}</h5>
+                <div>
+                    <button class="btn btn-sm btn-danger me-2" onclick="deleteAllDepartments()">
+                        <i class="fas fa-trash-alt me-1"></i>{{ _('btn.delete_all') }}
+                    </button>
+                    <button class="btn btn-sm btn-success" onclick="addDepartment()">
+                        <i class="fas fa-plus me-1"></i>{{ _('btn.add_department') }}
+                    </button>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="list-group" id="departmentsList">
+                    <div class="text-center py-3 text-muted">Thinking...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- المسميات الوظيفية -->
+    <div class="col-md-6 mb-4">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="fas fa-briefcase me-2"></i>{{ _('header.positions') }}</h5>
+                <div>
+                    <button class="btn btn-sm btn-danger me-2" onclick="deleteAllPositions()">
+                        <i class="fas fa-trash-alt me-1"></i>{{ _('btn.delete_all') }}
+                    </button>
+                    <button class="btn btn-sm btn-success" onclick="addPosition()">
+                        <i class="fas fa-plus me-1"></i>{{ _('btn.add_position') }}
+                    </button>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="list-group" id="positionsList">
+                    <div class="text-center py-3 text-muted">Thinking...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        loadDepartments();
+        loadPositions();
+
+        // Check for auto-trigger actions from URL
+        const urlParams = new URLSearchParams(window.location.search);
+        const action = urlParams.get('action');
+
+        if (action === 'add_dept') {
+            setTimeout(addDepartment, 500); // Small delay to ensure page is ready
+        } else if (action === 'add_pos') {
+            setTimeout(addPosition, 500);
+        }
+    });
+
+    function loadDepartments() {
+        const list = document.getElementById('departmentsList');
+        fetch('/api/departments')
+            .then(r => r.json())
+            .then(data => {
+                if (data.success) {
+                    if (data.departments.length === 0) {
+                        list.innerHTML = '<div class="text-center py-3 text-muted">{{ _("msg.no_departments") }}</div>';
+                        return;
+                    }
+                    list.innerHTML = '';
+                    data.departments.forEach(dept => {
+                        list.innerHTML += `
+                            <div class="list-group-item d-flex justify-content-between align-items-center">
+                                <span>${dept}</span>
+                            </div>
+                        `;
+                    });
+                } else {
+                    list.innerHTML = `<div class="alert alert-danger">${data.message}</div>`;
+                }
+            })
+            .catch(err => {
+                list.innerHTML = `<div class="alert alert-danger">{{ _("error.loading_failed") }}</div>`;
+            });
+    }
+
+    function loadPositions() {
+        const list = document.getElementById('positionsList');
+        fetch('/api/positions')
+            .then(r => r.json())
+            .then(data => {
+                if (data.success) {
+                    if (data.positions.length === 0) {
+                        list.innerHTML = '<div class="text-center py-3 text-muted">{{ _("msg.no_positions") }}</div>';
+                        return;
+                    }
+                    list.innerHTML = '';
+                    data.positions.forEach(pos => {
+                        list.innerHTML += `
+                            <div class="list-group-item d-flex justify-content-between align-items-center">
+                                <span>${pos}</span>
+                            </div>
+                        `;
+                    });
+                } else {
+                    list.innerHTML = `<div class="alert alert-danger">${data.message}</div>`;
+                }
+            })
+            .catch(err => {
+                list.innerHTML = `<div class="alert alert-danger">{{ _("error.loading_failed") }}</div>`;
+            });
+    }
+
+    function addDepartment() {
+        Swal.fire({
+            title: '{{ _("title.add_department") }}',
+            input: 'text',
+            inputLabel: '{{ _("label.department_name") }}',
+            inputPlaceholder: '{{ _("placeholder.department_name") }}',
+            showCancelButton: true,
+            confirmButtonText: '{{ _("btn.add") }}',
+            cancelButtonText: '{{ _("btn.cancel") }}',
+            showLoaderOnConfirm: true,
+            preConfirm: (name) => {
+                if (!name) {
+                    Swal.showValidationMessage('{{ _("msg.name_required") }}');
+                    return false;
+                }
+                return fetch('/api/departments/add', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name: name })
+                })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (!data.success) throw new Error(data.message);
+                        return data;
+                    })
+                    .catch(error => {
+                        Swal.showValidationMessage(`{{ _("error.prefix") }} ${error.message}`);
+                    });
+            }
+        }).then((result) => {
+            if (result.isConfirmed) {
+                Swal.fire({
+                    title: '{{ _("title.added_success") }}',
+                    text: result.value.message,
+                    icon: 'success',
+                    timer: 2000,
+                    showConfirmButton: false
+                });
+                loadDepartments();
+            }
+        });
+    }
+
+    function addPosition() {
+        Swal.fire({
+            title: '{{ _("title.add_position") }}',
+            input: 'text',
+            inputLabel: '{{ _("label.position_name") }}',
+            inputPlaceholder: '{{ _("placeholder.position_name") }}',
+            showCancelButton: true,
+            confirmButtonText: '{{ _("btn.add") }}',
+            cancelButtonText: '{{ _("btn.cancel") }}',
+            showLoaderOnConfirm: true,
+            preConfirm: (name) => {
+                if (!name) {
+                    Swal.showValidationMessage('{{ _("msg.name_required") }}');
+                    return false;
+                }
+                return fetch('/api/positions/add', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name: name })
+                })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (!data.success) throw new Error(data.message);
+                        return data;
+                    })
+                    .catch(error => {
+                        Swal.showValidationMessage(`{{ _("error.prefix") }} ${error.message}`);
+                    });
+            }
+        }).then((result) => {
+            if (result.isConfirmed) {
+                Swal.fire({
+                    title: '{{ _("title.added_success") }}',
+                    text: result.value.message,
+                    icon: 'success',
+                    timer: 2000,
+                    showConfirmButton: false
+                });
+                loadPositions();
+            }
+        });
+    }
+
+    function deleteAllDepartments() {
+        Swal.fire({
+            title: '{{ _("confirm.are_you_sure") }}',
+            text: "{{ _('confirm.delete_all_departments_warning') }}",
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#d33',
+            cancelButtonColor: '#3085d6',
+            confirmButtonText: '{{ _("btn.yes_delete_all") }}',
+            cancelButtonText: '{{ _("btn.cancel") }}'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                fetch('/api/departments/all', { method: 'DELETE' })
+                    .then(r => r.json())
+                    .then(data => {
+                        if (data.success) {
+                            Swal.fire('{{ _("title.deleted") }}', data.message, 'success');
+                            loadDepartments();
+                        } else {
+                            Swal.fire('{{ _("title.error") }}', data.message, 'error');
+                        }
+                    })
+                    .catch(err => Swal.fire('{{ _("title.error") }}', '{{ _("error.generic") }}', 'error'));
+            }
+        });
+    }
+
+    function deleteAllPositions() {
+        Swal.fire({
+            title: '{{ _("confirm.are_you_sure") }}',
+            text: "{{ _('confirm.delete_all_positions_warning') }}",
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#d33',
+            cancelButtonColor: '#3085d6',
+            confirmButtonText: '{{ _("btn.yes_delete_all") }}',
+            cancelButtonText: '{{ _("btn.cancel") }}'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                fetch('/api/positions/all', { method: 'DELETE' })
+                    .then(r => r.json())
+                    .then(data => {
+                        if (data.success) {
+                            Swal.fire('{{ _("title.deleted") }}', data.message, 'success');
+                            loadPositions();
+                        } else {
+                            Swal.fire('{{ _("title.error") }}', data.message, 'error');
+                        }
+                    })
+                    .catch(err => Swal.fire('{{ _("title.error") }}', '{{ _("error.generic") }}', 'error'));
+            }
+        });
+    }
+</script>
+{% endblock %}

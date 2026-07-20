@@ -1,0 +1,187 @@
+{% extends "base.html" %}
+
+{% block title %}طابور مزامنة أوراكل | Oracle Sync Queue{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12 d-flex justify-content-between align-items-center">
+            <h2 class="fw-bold">
+                <i class="fas fa-list-ol text-warning me-2"></i>
+                طابور مزامنة أوراكل (انتظار تنفيذ)
+            </h2>
+            <div id="connectionStatus" class="alert alert-secondary py-2 px-3 m-0 d-flex align-items-center">
+                <div class="spinner-grow spinner-grow-sm me-2" role="status"></div>
+                <span id="statusText">جاري فحص الاتصال...</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Stats Dashboard -->
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card shadow-sm border-0 bg-warning text-dark h-100">
+                <div class="card-body text-center">
+                    <h6 class="text-uppercase opacity-75 mb-2">بانتظار المزامنة الآن</h6>
+                    <div class="h2 fw-bold mb-0" id="stat-pending">{{ stats.pending }}</div>
+                    <i class="fas fa-clock position-absolute top-0 end-0 m-3 opacity-25 fa-2x"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card shadow-sm border-0 bg-danger text-white h-100">
+                <div class="card-body text-center">
+                    <h6 class="text-uppercase opacity-75 mb-2">حركات بها أخطاء</h6>
+                    <div class="h2 fw-bold mb-0" id="stat-failed">{{ stats.failed }}</div>
+                    <i class="fas fa-exclamation-triangle position-absolute top-0 end-0 m-3 opacity-25 fa-2x"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card shadow-sm border-0 bg-success text-white h-100">
+                <div class="card-body text-center">
+                    <h6 class="text-uppercase opacity-75 mb-2">إجمالي ما تم مزامنته</h6>
+                    <div class="h2 fw-bold mb-0" id="stat-synced">{{ stats.synced }}</div>
+                    <i class="fas fa-check-circle position-absolute top-0 end-0 m-3 opacity-25 fa-2x"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Queue Table -->
+        <div class="col-12">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
+                    <h5 class="m-0 fw-bold"><i class="fas fa-stream me-2 text-warning"></i>الحركات المنتظرة في الطابور (آخر 100)</h5>
+                    <div>
+                        <button id="btnSyncMissing" class="btn btn-sm btn-outline-warning me-2">
+                            <i class="fas fa-search"></i> فحص ومزامنة الحركات المفقودة
+                        </button>
+                        <button id="btnRefresh" class="btn btn-sm btn-outline-primary me-2">
+                            <i class="fas fa-sync-alt"></i> تحديث يدوي
+                        </button>
+                    </div>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0" id="queueTable">
+                            <thead class="bg-light text-muted">
+                                <tr>
+                                    <th>رقم الموظف</th>
+                                    <th>وقت البصمة</th>
+                                    <th>النوع</th>
+                                    <th>المحاولات</th>
+                                    <th>الحالة</th>
+                                </tr>
+                            </thead>
+                            <tbody id="queueBody">
+                                <!-- سيتم التحميل عبر JS -->
+                                <tr>
+                                    <td colspan="5" class="text-center py-5">
+                                        <div class="spinner-border text-primary" role="status"></div>
+                                        <p class="mt-2 text-muted">جاري تحميل البيانات...</p>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .bg-info-soft { background-color: rgba(13, 202, 240, 0.1); }
+    .bg-warning-soft { background-color: rgba(255, 193, 7, 0.1); }
+    .bg-success-soft { background-color: rgba(25, 135, 84, 0.1); }
+    .bg-danger-soft { background-color: rgba(220, 53, 69, 0.1); }
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+$(document).ready(function() {
+    function formatType(type) {
+        if (type == '0') return '<span class="badge bg-info-soft text-info">دخول</span>';
+        if (type == '1') return '<span class="badge bg-warning-soft text-warning">خروج</span>';
+        return type;
+    }
+
+    function refreshData() {
+        // Update Stats
+        $.get("{{ url_for('attendance.oracle_stats') }}", function(data) {
+            if (data.success) {
+                $('#stat-pending').text(data.stats.pending);
+                $('#stat-failed').text(data.stats.failed);
+                $('#stat-synced').text(data.stats.synced);
+                
+                const statusDiv = $('#connectionStatus');
+                const statusText = $('#statusText');
+                if (data.is_online) {
+                    statusDiv.removeClass('alert-secondary alert-danger').addClass('alert-success');
+                    statusText.html('<i class="fas fa-wifi me-1"></i> أوراكل: متصل');
+                    statusDiv.find('.spinner-grow').hide();
+                } else {
+                    statusDiv.removeClass('alert-secondary alert-success').addClass('alert-danger');
+                    statusText.html('<i class="fas fa-wifi-slash me-1"></i> أوراكل: غير متصل');
+                    statusDiv.find('.spinner-grow').hide();
+                }
+            }
+        });
+
+        // Update Table
+        $.get("{{ url_for('attendance.sync_queue_data_api') }}", function(data) {
+            const body = $('#queueBody');
+            body.empty();
+            if (data.length === 0) {
+                body.append('<tr><td colspan="5" class="text-center py-5 text-muted">لا توجد حركات منتظرة في الطابور حالياً</td></tr>');
+            } else {
+                data.forEach(row => {
+                    body.append(`
+                        <tr>
+                            <td class="fw-bold">${row.user_id}</td>
+                            <td>${row.check_time}</td>
+                            <td>${formatType(row.check_type)}</td>
+                            <td>${row.retry_count}</td>
+                            <td><span class="badge bg-warning-soft text-warning"><i class="fas fa-clock me-1"></i>انتظار</span></td>
+                        </tr>
+                    `);
+                });
+            }
+        });
+    }
+
+    $('#btnRefresh').click(refreshData);
+
+    $('#btnSyncMissing').click(function() {
+        const btn = $(this);
+        btn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm me-1"></span> جاري الفحص...');
+        
+        $.ajax({
+            url: "{{ url_for('attendance.sync_missing_to_oracle') }}",
+            type: 'POST',
+            success: function(data) {
+                if (data.success) {
+                    alert(data.message);
+                    refreshData();
+                } else {
+                    alert('خطأ: ' + data.message);
+                }
+            },
+            error: function() {
+                alert('حدث خطأ في الاتصال بالسيرفر');
+            },
+            complete: function() {
+                btn.prop('disabled', false).html('<i class="fas fa-search"></i> فحص ومزامنة الحركات المفقودة');
+            }
+        });
+    });
+
+    // Initial load and auto-refresh every 10 seconds
+    refreshData();
+    setInterval(refreshData, 10000);
+});
+</script>
+{% endblock %}

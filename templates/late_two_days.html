@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+
+{% block title %}المتأخرون خلال يوم واحد{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-danger text-white d-flex justify-content-between align-items-center">
+                    <div>
+                        <h4 class="mb-0"><i class="fas fa-bell-exclamation me-2"></i>المتأخرون خلال يوم واحد</h4>
+                        <small>يعرض من سجل البصمات أول بصمة لليوم المحدد، ويقارنها ببداية الشفت مع تطبيق فترة
+                            السماح.</small>
+                    </div>
+                    <a href="{{ url_for('report.smart_reports_page') }}" class="btn btn-light btn-sm">
+                        <i class="fas fa-arrow-left me-1"></i>عودة
+                    </a>
+                </div>
+                <div class="card-body">
+                    <form method="GET" class="row g-2 align-items-end mb-3">
+                        <div class="col-md-3">
+                            <label class="form-label">التاريخ</label>
+                            <input type="date" name="date" class="form-control" value="{{ date }}" required>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">بحث بالاسم أو الرقم</label>
+                            <input type="text" name="q" class="form-control" value="{{ q or '' }}"
+                                placeholder="أحمد أو 3025">
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">القسم</label>
+                            <select class="form-select" name="dept">
+                                <option value="">كل الأقسام</option>
+                                {% for d in departments %}
+                                <option value="{{ d }}" {% if dept==d %}selected{% endif %}>{{ d }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-3 text-end">
+                            <button type="submit" class="btn btn-danger">
+                                <i class="fas fa-search me-1"></i>عرض
+                            </button>
+                            <button type="button" class="btn btn-outline-secondary" onclick="exportLateTwoDays()">
+                                <i class="fas fa-file-excel me-1"></i>Excel
+                            </button>
+                        </div>
+                    </form>
+
+                    <div class="table-responsive">
+                        <table class="table table-striped table-hover" id="lateTwoDaysTable">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th>#</th>
+                                    <th>الموظف</th>
+                                    <th>الرقم</th>
+                                    <th>القسم</th>
+                                    <th>تأخير (د)</th>
+                                    <th>تفاصيل</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for r in rows %}
+                                <tr>
+                                    <td>{{ loop.index }}</td>
+                                    <td class="fw-bold">{{ r.name }}</td>
+                                    <td><code>{{ r.employee_number }}</code></td>
+                                    <td>{{ r.department or 'غير محدد' }}</td>
+                                    <td class="fw-bold">{{ r.late }}</td>
+                                    <td>
+                                        <small class="text-muted">دخول {{ r.checkin }} (شفت {{ r.scheduled }})</small>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function exportLateTwoDays() {
+        if (!window.XLSX) {
+            const s = document.createElement('script');
+            s.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+            s.onload = exportLateTwoDays;
+            document.head.appendChild(s);
+            return;
+        }
+        const wb = XLSX.utils.book_new();
+        const sh = XLSX.utils.table_to_sheet(document.getElementById('lateTwoDaysTable'));
+        XLSX.utils.book_append_sheet(wb, sh, 'المتأخرون يومين');
+        XLSX.writeFile(wb, `المتأخرون_يوم_واحد_{{ date }}.xlsx`);
+    }
+</script>
+{% endblock %}

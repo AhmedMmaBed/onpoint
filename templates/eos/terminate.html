@@ -1,0 +1,136 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="bi bi-person-x"></i> إنهاء خدمة موظف</h2>
+        <a href="{{ url_for('eos.list_eos') }}" class="btn btn-secondary">
+            <i class="bi bi-list"></i> سجل نهاية الخدمة
+        </a>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-body">
+            <form method="POST" action="{{ url_for('eos.terminate_employee') }}" id="eosForm">
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">الموظف</label>
+                        <select name="employee_id" id="employee_id" class="form-select select2" required>
+                            <option value="">اختر الموظف...</option>
+                            {% for emp in employees %}
+                            <option value="{{ emp.id }}" data-hire="{{ emp.hire_date }}">
+                                {{ emp.employee_number }} - {{ emp.name }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">سبب إنهاء الخدمة</label>
+                        <select name="reason" id="reason" class="form-select" required>
+                            <option value="resignation">استقالة</option>
+                            <option value="termination">فصل / إقالة</option>
+                            <option value="retirement">تقاعد</option>
+                            <option value="contract_end">انتهاء عقد</option>
+                            <option value="other">أخرى</option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">تاريخ المباشرة (للرجوع)</label>
+                        <input type="date" id="hire_date" class="form-control" readonly>
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">تاريخ إنهاء الخدمة</label>
+                        <input type="date" name="termination_date" id="termination_date" class="form-control" required value="{{ current_date }}">
+                    </div>
+
+                    <div class="col-md-12 mb-3">
+                        <label class="form-label">ملاحظات</label>
+                        <textarea name="notes" class="form-control" rows="2"></textarea>
+                    </div>
+                </div>
+
+                <hr>
+                
+                <div class="row bg-light p-3 rounded mb-3">
+                    <div class="col-md-12 mb-2">
+                        <h5><i class="bi bi-calculator"></i> المستحقات المالية (حسب قانون العمل الكويتي)</h5>
+                        <small class="text-muted">انقر على زر الحساب لتحديث القيمة بناءً على السبب والتاريخ المحددين.</small>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label">سنوات الخدمة</label>
+                        <input type="text" id="years_worked" class="form-control font-monospace" readonly placeholder="0.0">
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label">مكافأة نهاية الخدمة المبدئية</label>
+                        <input type="number" step="0.001" name="reward_amount" id="reward_amount" class="form-control font-monospace" readonly required placeholder="0.000">
+                    </div>
+                    <div class="col-md-4 mb-3 d-flex align-items-end">
+                        <button type="button" class="btn btn-info w-100" id="btnCalculate">
+                            <i class="bi bi-arrow-repeat"></i> حساب المكافأة
+                        </button>
+                    </div>
+                </div>
+
+                <div class="alert alert-warning">
+                    <i class="bi bi-exclamation-triangle-fill"></i>
+                    <strong>تحذير:</strong> سيتم أرشفة الموظف ولن يظهر في تقارير الأشهر القادمة، لكنه سيظل موجوداً في التقارير القديمة. (البصمات لا تحذف من الأجهزة بل تتم أرشفتها).
+                </div>
+
+                <div class="text-end mt-4">
+                    <button type="submit" class="btn btn-danger btn-lg" onclick="return confirm('هل أنت متأكد من إنهاء خدمة هذا الموظف؟ هذا الإجراء لا يمكن التراجع عنه بسهولة.')">
+                        <i class="bi bi-check-circle"></i> اعتماد إنهاء الخدمة
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const empSelect = document.getElementById('employee_id');
+    const hireDateInput = document.getElementById('hire_date');
+    const termDateInput = document.getElementById('termination_date');
+    const reasonSelect = document.getElementById('reason');
+    const btnCalc = document.getElementById('btnCalculate');
+    
+    // Auto-fill hire date when employee changes
+    empSelect.addEventListener('change', function() {
+        const selectedOption = empSelect.options[empSelect.selectedIndex];
+        if (selectedOption.value) {
+            hireDateInput.value = selectedOption.getAttribute('data-hire');
+            calculateEos();
+        } else {
+            hireDateInput.value = '';
+        }
+    });
+
+    btnCalc.addEventListener('click', calculateEos);
+
+    function calculateEos() {
+        const empId = empSelect.value;
+        const termDate = termDateInput.value;
+        const reason = reasonSelect.value;
+        
+        if (!empId || !termDate || !reason) {
+            return;
+        }
+        
+        fetch(`/api/eos/calculate?employee_id=${empId}&termination_date=${termDate}&reason=${reason}`)
+            .then(response => response.json())
+            .then(data => {
+                if (data.error) {
+                    alert(data.error);
+                } else {
+                    document.getElementById('years_worked').value = data.years_worked;
+                    document.getElementById('reward_amount').value = data.reward_amount;
+                }
+            })
+            .catch(error => console.error('Error:', error));
+    }
+});
+</script>
+{% endblock %}

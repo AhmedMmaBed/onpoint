@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}الهيكل التنظيمي{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2"><i class="fas fa-sitemap me-2"></i>الهيكل التنظيمي (التسلسل الوظيفي)</h1>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-body">
+        <div id="chart_div" style="width: 100%; min-height: 500px; overflow-x: auto;"></div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script type="text/javascript" src="https://www.gstatic.com/charts/loader.js"></script>
+<script type="text/javascript">
+    google.charts.load('current', {packages:["orgchart"]});
+    google.charts.setOnLoadCallback(drawChart);
+
+    function drawChart() {
+        var data = new google.visualization.DataTable();
+        data.addColumn('string', 'Name');
+        data.addColumn('string', 'Manager');
+        data.addColumn('string', 'ToolTip');
+
+        // Fetch data from API
+        fetch('/api/org-chart-data')
+            .then(response => response.json())
+            .then(employees => {
+                var rows = [];
+                employees.forEach(emp => {
+                    var nodeContent = `
+                        <div style="text-align: center; padding: 5px;">
+                            <strong>${emp.name}</strong><br>
+                            <span style="color: #666; font-size: 0.9em;">${emp.position}</span><br>
+                            <span style="color: #007bff; font-size: 0.8em;">${emp.department}</span>
+                        </div>
+                    `;
+                    rows.push([
+                        {v: emp.id, f: nodeContent}, // Node ID and HTML content
+                        emp.manager_id,              // Parent ID
+                        emp.name + " - " + emp.position // Tooltip
+                    ]);
+                });
+                
+                data.addRows(rows);
+
+                var chart = new google.visualization.OrgChart(document.getElementById('chart_div'));
+                chart.draw(data, {allowHtml: true, nodeClass: 'org-node', selectedNodeClass: 'org-node-selected'});
+            })
+            .catch(error => {
+                console.error("Error loading org chart data:", error);
+                document.getElementById('chart_div').innerHTML = '<div class="alert alert-danger">حدث خطأ أثناء تحميل الهيكل التنظيمي.</div>';
+            });
+    }
+</script>
+
+<style>
+    /* Custom styling for Google Org Chart */
+    .org-node {
+        background-color: #f8f9fa !important;
+        border: 2px solid #dee2e6 !important;
+        border-radius: 8px !important;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.05) !important;
+        font-family: 'Tajawal', sans-serif !important;
+    }
+    .org-node-selected {
+        background-color: #e9ecef !important;
+        border: 2px solid #0d6efd !important;
+    }
+    .google-visualization-orgchart-lineleft {
+        border-left: 2px solid #adb5bd !important;
+    }
+    .google-visualization-orgchart-lineright {
+        border-right: 2px solid #adb5bd !important;
+    }
+    .google-visualization-orgchart-linebottom {
+        border-bottom: 2px solid #adb5bd !important;
+    }
+</style>
+{% endblock %}

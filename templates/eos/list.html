@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="bi bi-list-check"></i> سجل نهايات الخدمة والتسويات</h2>
+        <a href="{{ url_for('eos.terminate_employee') }}" class="btn btn-primary">
+            <i class="bi bi-person-x"></i> إنهاء خدمة موظف جديد
+        </a>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover table-striped" id="eosTable">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>الرقم الوظيفي</th>
+                            <th>الاسم</th>
+                            <th>القسم</th>
+                            <th>تاريخ الإنهاء</th>
+                            <th>السبب</th>
+                            <th>سنوات الخدمة</th>
+                            <th>مبلغ المكافأة (د.ك)</th>
+                            <th>تاريخ الإجراء</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for record in records %}
+                        <tr>
+                            <td>{{ record.employee_number }}</td>
+                            <td>{{ record.name }}</td>
+                            <td>{{ record.department }}</td>
+                            <td>{{ record.termination_date }}</td>
+                            <td>
+                                {% if record.reason == 'resignation' %}استقالة{% endif %}
+                                {% if record.reason == 'termination' %}فصل / إقالة{% endif %}
+                                {% if record.reason == 'retirement' %}تقاعد{% endif %}
+                                {% if record.reason == 'contract_end' %}انتهاء عقد{% endif %}
+                                {% if record.reason == 'other' %}أخرى{% endif %}
+                            </td>
+                            <td>{{ "%.2f"|format(record.years_of_service) }}</td>
+                            <td class="text-success fw-bold">{{ "%.3f"|format(record.reward_amount) }}</td>
+                            <td>{{ record.created_at[:10] }}</td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="8" class="text-center">لا توجد سجلات لنهاية الخدمة حتى الآن.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

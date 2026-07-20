@@ -1,0 +1,289 @@
+{% extends "base.html" %}
+
+{% block title %}رفع المستخدمين للأجهزة{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2"><i class="fas fa-upload me-2"></i>رفع المستخدمين للأجهزة</h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <div class="btn-group me-2">
+            <a href="{{ url_for('attendance.fingerprint') }}" class="btn btn-outline-secondary">
+                <i class="fas fa-arrow-left me-2"></i>العودة
+            </a>
+        </div>
+        <button class="btn btn-primary" onclick="startUpload()">
+            <i class="fas fa-cloud-upload-alt me-2"></i>رفع المستخدمين المحدددين
+        </button>
+    </div>
+</div>
+
+<div class="row">
+    <!-- قائمة المستخدمين -->
+    <div class="col-md-7">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-light d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="fas fa-users me-2"></i>المستخدمين (قاعدة البيانات)</h5>
+                <div class="input-group input-group-sm w-50">
+                    <span class="input-group-text"><i class="fas fa-search"></i></span>
+                    <input type="text" class="form-control" id="searchUser" placeholder="بحث بالاسم أو الرقم...">
+                </div>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive" style="max-height: 500px; overflow-y: auto;">
+                    <table class="table table-hover mb-0" id="usersTable">
+                        <thead class="table-light sticky-top">
+                            <tr>
+                                <th width="40" class="text-center">
+                                    <input type="checkbox" class="form-check-input" id="checkAllUsers">
+                                </th>
+                                <th>معرف البصمة (Number)</th>
+                                <th>الاسم</th>
+                                <th>القسم</th>
+                                <th class="text-center">البصمات (FP)</th>
+                                <th class="text-center">الوجه (Face)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for emp in employees %}
+                            <tr>
+                                <td class="text-center">
+                                    <input type="checkbox" class="form-check-input user-check" value="{{ emp.id }}">
+                                </td>
+                                <td><span class="badge bg-secondary">{{ emp.employee_number }}</span></td>
+                                <td class="fw-bold">{{ emp.name }}</td>
+                                <td class="small">{{ emp.department }}</td>
+                                <td class="text-center">
+                                    {% if emp.fp_count > 0 %}
+                                    <span class="badge bg-success" title="عدد البصمات: {{ emp.fp_count }}">
+                                        <i class="fas fa-fingerprint me-1"></i> {{ emp.fp_count }}
+                                    </span>
+                                    {% else %}
+                                    <span class="badge bg-light text-muted">0</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-center">
+                                    {% if emp.face_count > 0 %}
+                                    <span class="badge bg-info text-dark" title="عدد بصمات الوجه: {{ emp.face_count }}">
+                                        <i class="fas fa-user-circle me-1"></i> {{ emp.face_count }}
+                                    </span>
+                                    {% else %}
+                                    <span class="badge bg-light text-muted">0</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="4" class="text-center py-4 text-muted">لا يوجد مستخدمين نشطين</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="card-footer text-muted small">
+                تم تحديد <span id="selectedUsersCount" class="fw-bold text-primary">0</span> مستخدم
+            </div>
+        </div>
+    </div>
+
+    <!-- قائمة الأجهزة -->
+    <div class="col-md-5">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-light">
+                <h5 class="mb-0"><i class="fas fa-microchip me-2"></i>الأجهزة المستهدفة</h5>
+            </div>
+            <div class="card-body p-0">
+                <div class="list-group list-group-flush">
+                    {% for device in devices %}
+                    <label class="list-group-item d-flex gap-3 align-items-center cursor-pointer">
+                        <input class="form-check-input flex-shrink-0 device-check" type="checkbox"
+                            value="{{ device.id }}" checked style="font-size: 1.3em;">
+                        <span class="pt-1 form-checked-content">
+                            <strong>{{ device.device_name }}</strong>
+                            <small class="d-block text-muted">
+                                <i class="fas fa-network-wired me-1"></i>{{ device.device_ip }}
+                            </small>
+                        </span>
+                    </label>
+                    {% else %}
+                    <div class="text-center py-4 text-muted">
+                        <i class="fas fa-exclamation-circle mb-2"></i><br>
+                        لا توجد أجهزة مسجلة أو نشطة
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            <div class="card-footer text-muted small">
+                تم تحديد <span id="selectedDevicesCount" class="fw-bold text-primary">0</span> جهاز
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- مودال النتائج (Progress Modal) -->
+<div class="modal fade" id="uploadResultsModal" data-bs-backdrop="static" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fas fa-sync fa-spin me-2" id="uploadIcon"></i>حالة الرفع</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" id="closeResultsBtn"></button>
+            </div>
+            <div class="modal-body" id="uploadResultsBody">
+                <div class="text-center py-4">
+                    <div class="spinner-border text-primary" role="status"></div>
+                    <p class="mt-3">جاري رفع البيانات... الرجاء الانتظار</p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" id="finishBtn"
+                    disabled>إغلاق</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        updateCounts();
+
+        // البحث في الجدول
+        document.getElementById('searchUser').addEventListener('keyup', function () {
+            const searchText = this.value.toLowerCase();
+            const rows = document.querySelectorAll('#usersTable tbody tr');
+
+            rows.forEach(row => {
+                const text = row.innerText.toLowerCase();
+                row.style.display = text.includes(searchText) ? '' : 'none';
+            });
+        });
+
+        // تحديد الكل
+        document.getElementById('checkAllUsers').addEventListener('change', function () {
+            const checked = this.checked;
+            const visibleRows = Array.from(document.querySelectorAll('#usersTable tbody tr')).filter(r => r.style.display !== 'none');
+
+            visibleRows.forEach(row => {
+                const checkbox = row.querySelector('.user-check');
+                if (checkbox) checkbox.checked = checked;
+            });
+            updateCounts();
+        });
+
+        // تحديث العدادات عند التغيير
+        document.querySelectorAll('.user-check, .device-check').forEach(input => {
+            input.addEventListener('change', updateCounts);
+        });
+    });
+
+    function updateCounts() {
+        const userCount = document.querySelectorAll('.user-check:checked').length;
+        const deviceCount = document.querySelectorAll('.device-check:checked').length;
+
+        document.getElementById('selectedUsersCount').textContent = userCount;
+        document.getElementById('selectedDevicesCount').textContent = deviceCount;
+    }
+
+    function startUpload() {
+        const userIds = Array.from(document.querySelectorAll('.user-check:checked')).map(cb => cb.value);
+        const deviceIds = Array.from(document.querySelectorAll('.device-check:checked')).map(cb => cb.value);
+
+        if (userIds.length === 0) {
+            Swal.fire('تنبيه', 'الرجاء اختيار مستخدم واحد على الأقل', 'warning');
+            return;
+        }
+        if (deviceIds.length === 0) {
+            Swal.fire('تنبيه', 'الرجاء اختيار جهاز واحد على الأقل', 'warning');
+            return;
+        }
+
+        // إظهار المودال
+        const modal = new bootstrap.Modal(document.getElementById('uploadResultsModal'));
+        const resultsBody = document.getElementById('uploadResultsBody');
+        const uploadIcon = document.getElementById('uploadIcon');
+        const closeBtn = document.getElementById('closeResultsBtn');
+        const finishBtn = document.getElementById('finishBtn');
+
+        resultsBody.innerHTML = `
+        <div class="text-center py-4">
+            <div class="spinner-border text-primary" role="status"></div>
+            <p class="mt-3">جاري رفع ${userIds.length} مستخدم إلى ${deviceIds.length} جهاز...</p>
+            <small class="text-muted">هذه العملية قد تستغرق بعض الوقت، يرجى عدم إغلاق الصفحة</small>
+        </div>
+    `;
+        uploadIcon.className = "fas fa-sync fa-spin me-2";
+        closeBtn.style.display = 'none'; // منع الإغلاق أثناء المعالجة
+        finishBtn.disabled = true;
+        modal.show();
+
+        // إرسال الطلب
+        fetch('/fingerprint/api/upload_users', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                user_ids: userIds,
+                device_ids: deviceIds
+            })
+        })
+            .then(response => response.json())
+            .then(data => {
+                if (!data.success) {
+                    resultsBody.innerHTML = `<div class="alert alert-danger">${data.message}</div>`;
+                    return;
+                }
+
+                // بناء تقرير النتائج
+                let html = '<div class="accordion" id="resultsAccordion">';
+
+                data.results.forEach((deviceRes, index) => {
+                    const isSuccess = deviceRes.fail_count === 0;
+                    const badgeClass = isSuccess ? 'bg-success' : (deviceRes.success_count > 0 ? 'bg-warning' : 'bg-danger');
+
+                    html += `
+                <div class="accordion-item">
+                    <h2 class="accordion-header">
+                        <button class="accordion-button ${index > 0 ? 'collapsed' : ''}" type="button" data-bs-toggle="collapse" data-bs-target="#collapse${index}">
+                             Device #${deviceRes.device_id} 
+                             <span class="badge ${badgeClass} ms-2">
+                                نجح: ${deviceRes.success_count} | فشل: ${deviceRes.fail_count}
+                             </span>
+                        </button>
+                    </h2>
+                    <div id="collapse${index}" class="accordion-collapse collapse ${index === 0 ? 'show' : ''}" data-bs-parent="#resultsAccordion">
+                        <div class="accordion-body p-0">
+                            <ul class="list-group list-group-flush">
+            `;
+
+                    deviceRes.details.forEach(detail => {
+                        const icon = detail.status === 'success' ? 'text-success fas fa-check-circle' : 'text-danger fas fa-times-circle';
+                        html += `
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <span><i class="${icon} me-2"></i>${detail.user}</span>
+                        <span class="small text-muted">${detail.message}</span>
+                    </li>
+                `;
+                    });
+
+                    html += `</ul></div></div></div>`;
+                });
+
+                html += '</div>';
+                resultsBody.innerHTML = html;
+                uploadIcon.className = "fas fa-check-circle text-success me-2"; // إيقاف الدوران
+
+            })
+            .catch(error => {
+                resultsBody.innerHTML = `<div class="alert alert-danger">حدث خطأ في الاتصال: ${error}</div>`;
+                uploadIcon.className = "fas fa-exclamation-triangle text-danger me-2";
+            })
+            .finally(() => {
+                closeBtn.style.display = 'block';
+                finishBtn.disabled = false;
+            });
+    }
+</script>
+{% endblock %}
