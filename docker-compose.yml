@@ -3,6 +3,7 @@ version: '3.8'
 services:
   hr_web:
     build: .
+    pull_policy: build
     container_name: hr_web_app
     restart: unless-stopped
     ports:
@@ -17,6 +18,7 @@ services:
 
   hr_sync:
     build: .
+    pull_policy: build
     container_name: hr_sync_agent
     restart: unless-stopped
     volumes:
@@ -28,6 +30,7 @@ services:
 
   hr_adms:
     build: .
+    pull_policy: build
     container_name: hr_adms_server
     restart: unless-stopped
     ports:
